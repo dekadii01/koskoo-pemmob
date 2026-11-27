@@ -162,15 +162,61 @@ Jika pengguna kemudian meminta pengujian, jalankan pemeriksaan yang relevan dan 
 | Modul | Status saat serah terima |
 | --- | --- |
 | UI HTML dan dokumentasi | Ada; sudah mendapat persetujuan desain bertahap |
-| Proyek/theme/widget Flutter | Belum dibuat |
-| SQLite/model/repository/migrasi | Belum dibuat |
-| Splash/Login/Registrasi/session | Belum dibuat |
-| Fungsi modul pemilik di Flutter | Belum dibuat |
-| Fungsi pencari/penghuni di Flutter | Belum dibuat |
-| Fungsi admin di Flutter | Belum dibuat |
-| Pengujian Flutter/HP | Belum dijalankan |
+| Proyek/theme/widget Flutter | Diimplementasikan, belum diuji (27 Nov 2026) |
+| SQLite/model/repository/migrasi | Diimplementasikan, belum diuji |
+| Splash/Login/Registrasi/session | Diimplementasikan, belum diuji |
+| Fungsi modul pemilik di Flutter | Diimplementasikan, belum diuji |
+| Fungsi pencari/penghuni di Flutter | Diimplementasikan, belum diuji |
+| Fungsi admin di Flutter | Diimplementasikan, belum diuji |
+| Pengujian Flutter/HP | Belum dijalankan (tes disiapkan di `flutter_app/test/`) |
 
 Saat melanjutkan, ubah status per modul menjadi direncanakan/diimplementasikan/belum diuji/terverifikasi beserta bukti yang tersedia. Catat file yang diubah, requirement yang dipenuhi, blocker nyata, dan langkah berikutnya. Jangan mencentang selesai untuk seluruh konversi ketika masih memakai mock data sebagai pengganti SQLite.
+
+## 11a. Log progres konversi Flutter (27 November 2026)
+
+Proyek dibuat di `flutter_app/` (Flutter 3.47.2 stable, Dart 3.13.2; `flutter create --platforms android`). Belum ada pengecekan otomatis yang dijalankan (sesuai preferensi pengguna).
+
+| Modul | Status | Catatan |
+| --- | --- | --- |
+| Setup proyek, dependensi, AndroidManifest (INTERNET, queries) | Diimplementasikan, belum diuji | `pubspec.yaml` mencatat versi |
+| Tema, ikon SVG HTML, widget bersama (sheet, toast, form field, empty state, footer, nav 5 kolom) | Diimplementasikan, belum diuji | `lib/app`, `lib/widgets` |
+| SQLite: 8 tabel, FK, CHECK, UNIQUE, partial index, DAO + guard role/kepemilikan, seed sekali | Diimplementasikan, belum diuji | `lib/database` |
+| Splash / Login / Registrasi / sesi / root gate per role | Diimplementasikan, belum diuji | `lib/pages/auth`, `lib/app` |
+| Pencari: Beranda (stack), Cari + filter, Detail Kos (peta, galeri, ulasan, WhatsApp), Favorit | Diimplementasikan, belum diuji | `lib/pages/pencari` |
+| Kos Saya + Barang (list/detail/form/hapus) | Diimplementasikan, belum diuji | `lib/pages/penghuni` |
+| Profil (semua role) + status verifikasi pemilik | Diimplementasikan, belum diuji | `lib/pages/shared` |
+| Pemilik: dashboard, daftar/form kos (foto, peta), kamar, penghuni (keluar, tautan akun, hapus), pembayaran, belum bayar | Diimplementasikan, belum diuji | `lib/pages/pemilik` |
+| Admin: dashboard, verifikasi, kelola user, kelola kos + moderasi ulasan | Diimplementasikan, belum diuji | `lib/pages/admin` |
+| Tes unit/aturan data (validator, constraint, isolasi, guard hapus) | Ditulis, belum dijalankan | `test/validators_test.dart`, `test/database_rules_test.dart` |
+| README (versi SDK, cara jalan, akun demo, keterbatasan) | Ditulis | `flutter_app/README.md` |
+
+**Tidak ada perintah pemeriksaan yang dijalankan**: `flutter analyze`, `flutter test`, `flutter build`, `flutter run`, `dart format`, emulator, dan browser belum dipakai. Yang dijalankan hanya setup: `flutter create`, `flutter pub add`, `flutter pub get`. Kode ditinjau manual sehingga error kompilasi/tata letak masih mungkin ada.
+
+### Keputusan implementasi yang perlu diketahui
+
+- **State**: `AppState` (ChangeNotifier) + `AppScope`. Mutasi memanggil `bump()`; widget `DataLoader` memuat ulang dari SQLite. Tidak ada state bisnis di memori/preferences; preferences hanya menyimpan ID user sesi.
+- **Guard**: setiap DAO memanggil `requireActor()` yang membaca ulang user dari DB (aktif + role). Query pemilik di-scope `kos.owner_id`; barang di-scope relasi aktif `penghuni.user_id`. Akses via ID ke data orang lain menghasilkan `AccessDenied` dan halaman "tidak tersedia".
+- **Skema**: nomor kamar unik via index ekspresi `lower(trim(nomor))`; partial UNIQUE index penghuni aktif per kamar/akun; CHECK enum, nominal, koordinat Bali, format tanggal. Kolom tambahan opsional `kos.deskripsi`, `kos.luas_kamar`, `dibuat_pada` (dibutuhkan konten Detail Kos/admin).
+- **Seed** di `onCreate` (sekali). Tanggal relatif hari pertama dibuka (WITA). Kepemilikan Kos Ruang dipindah ke pemilik "Arif Wibowo" agar seed memenuhi 3 pemilik (2 terverifikasi, 1 pending) + 1 pemilik ditolak tambahan.
+- **Foto**: `asset:<kunci>` → `assets/images/kos-<kunci>.jpg` → URL ilustrasi prototipe → placeholder. Foto unggahan dikompres oleh `image_picker` (maks 1280 px, kualitas 78), disalin ke `getApplicationDocumentsDirectory()/kos_photos/`, file lama dibersihkan bila tidak dipakai. Foto seed `kos-teduh.jpg`, `kos-ruang.jpg`, `kos-sela.jpg` sudah diunduh (atas izin pengguna, 27 Nov 2026) ke `flutter_app/assets/images/`.
+- **Navigasi**: shell per role dengan `IndexedStack` lima tab. Halaman turunan (Daftar Kos, Belum Bayar, daftar per kos) di-push tetapi tetap menampilkan nav pemilik; form & detail memakai footer aksi.
+- **UI tambahan** (pola komponen sama): Splash/Login/Registrasi; field opsional Deskripsi & Luas kamar pada Form Kos; aksi Hapus Kos/Kamar di sheet ringkasan; tautan Hapus data penghuni; tautan Lihat yang belum bayar di Daftar Pembayaran; tombol demo lintas role di Profil dihapus (diganti sesi akun). Bagian "Di sekitar kos" tidak memakai daftar jarak contoh (tidak ada di skema).
+
+### Revisi setelah review pengguna (27 November 2026)
+
+- **Build release gagal** (dilaporkan pengguna): bentrok `Path` dari `latlong2` → import diubah menjadi `show LatLng`; `GoogleFonts.dmSansTextTheme` tidak kompatibel dengan `TextTheme` Flutter 3.47 (google_fonts 9 memakai paket `material_ui`) → tema memakai `fontFamily` DM Sans.
+- **Detail Kos berat saat di-scroll**: `SingleChildScrollView` diganti `ListView` lazy; hero dan peta diberi `RepaintBoundary`; peta detail tetap dapat digeser/di-zoom atas permintaan pengguna (rotasi dimatikan; geseran yang dimulai di atas peta menggeser peta); `KosImage` mendecode gambar seukuran tampilan (`cacheWidth`). Tombol rating tetap menggulir ke ulasan secara bertahap.
+- **Animasi stack Beranda ngebug**: kartu di `Stack` sebelumnya tanpa key sehingga state animasi tertukar saat urutan berubah → tiap kartu diberi `ValueKey(kosId)` + `RepaintBoundary`; rebuild data (mis. setelah favorit) tidak lagi membatalkan transisi yang sedang berjalan.
+- **Padding kiri-kanan terlalu besar** (keputusan desain baru dari pengguna, menggantikan 20/24 px di design.md): `gutter()` konten menjadi 16 px untuk semua lebar; bottom bar pemilik/admin 8 px (`navGutter()`), bar pencari tetap 0 px; header/footer Detail Kos 16 px; isi bottom sheet 20 px. Stack Beranda dan hero Detail tetap 12 px. design.md sudah diperbarui dengan nilai ini; index.html tetap 20/24 px.
+- **Animasi stack Beranda patah-patah & hanya ke kiri**: `card_deck.dart` ditulis ulang. Kartu depan kini mengikuti jari secara langsung (`AnimationController.unbounded`), keluar ke kiri atau kanan sesuai arah geseran, geseran pendek kembali dengan pegas, kartu belakang maju bertahap; frame animasi hanya mengubah transform (instance kartu tidak dibangun ulang). design.md bagian 9 diperbarui.
+- Status: diperbaiki di kode, **belum diverifikasi ulang** di HP.
+
+### Langkah berikutnya
+
+1. Pengguna menjalankan `flutter analyze` dan memperbaiki/memberi tahu error yang muncul.
+2. `flutter test` untuk tes yang sudah disiapkan.
+3. Uji manual di HP sesuai bagian 10 dokumen ini; catat hasil sebenarnya di tabel di atas (ubah ke "terverifikasi" hanya dengan bukti).
+4. Opsional: paketkan font DM Sans lokal agar tampil offline sejak pembukaan pertama.
 
 ## 12. Contoh instruksi awal untuk Claude Code
 

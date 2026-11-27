@@ -1,6 +1,6 @@
 # Temu Kos — Design Style & Design System
 
-Diperbarui: 27 November 2026.
+Diperbarui: 27 November 2026 (revisi padding horizontal aplikasi Flutter).
 
 Dokumen ini mendokumentasikan tampilan dan pola interaksi yang diterapkan pada [index.html](<C:/Users/LABA/Documents/Tugas/Semester 5/PEMMOB/UAS/index.html>). Acuan produk adalah prototipe pencarian dan pengelolaan kos di Bali, dengan konteks pencari/penghuni, pemilik, dan Super Admin.
 
@@ -32,7 +32,7 @@ Hijau dan pink bukan aksen aktif. Tipografi pixel dan komponen statistik membaca
 | Bayangan shell pada `sm` | `0 24px 70px -30px #00000014` |
 | Overflow shell | `overflow-x-clip` |
 | Status bar contoh | Tinggi 57 px, waktu dan indikator dekoratif; `aria-hidden` |
-| Konten umum | Padding horizontal 20 px; menjadi 24 px pada lebar ≥390 px |
+| Konten umum | Padding horizontal **16 px** untuk semua lebar (revisi pengguna; sebelumnya 20 px / 24 px pada ≥390 px di HTML) |
 | Header daftar/form | Umumnya `pt-3 pb-5`, tombol kembali 44 px bila diperlukan |
 
 Mobile first berarti halaman tetap satu kolom. Pada layar lebar, aplikasi menjadi shell terpusat; belum ada layout dashboard multi-kolom untuk desktop.
@@ -55,8 +55,8 @@ Gunakan skala ini untuk komponen baru. Nilai yang lebih kecil pada metadata tida
 
 - Stack kartu Beranda memakai padding horizontal 12 px dan ruang atas 63 px untuk menampilkan lapisan belakang.
 - Hero foto Detail Kos memakai padding luar 12 px; konten detail mendapat inset tambahan.
-- Header dan footer Detail Kos menggunakan padding horizontal 20 px.
-- Bottom bar utama pencari/penghuni tidak memiliki padding horizontal, sesuai keputusan terakhir. Bottom bar pemilik/admin masih memakai 20/24 px. Rinciannya ada pada bagian navigasi.
+- Header dan footer Detail Kos menggunakan padding horizontal 16 px, sama dengan konten.
+- Bottom bar utama pencari/penghuni tidak memiliki padding horizontal. Bottom bar pemilik/admin memakai 8 px. Rinciannya ada pada bagian navigasi.
 
 ## 3. Token warna
 
@@ -196,7 +196,7 @@ Komponen bersama adalah native `<dialog id="app-dialog">` dengan `showDialog(tit
 - Mulai `sm`: berjarak 24 px dari bawah, lebar `calc(100% - 48px)` hingga maksimum shell, semua sudut 32 px, tinggi maksimum 85dvh.
 - Backdrop gelap 40% dengan blur 6 px.
 - Handle dekoratif di atas, label kecil Temu Kos, judul 26 px, dan tombol tutup 40 px.
-- Padding isi 24 px; padding bawah minimum 28 px atau safe area.
+- Padding isi 20 px; padding bawah minimum 28 px atau safe area.
 - Detail, filter, konfirmasi, lokasi, dan moderasi memakai komponen yang sama.
 - Varian galeri menghilangkan handle, menampilkan foto tanpa padding, dan menempatkan tombol tutup di atas foto.
 - Konfirmasi menampilkan objek yang akan diubah, dampak tindakan, Batal, dan satu tombol konfirmasi.
@@ -235,9 +235,9 @@ Bottom navigation memakai `sticky bottom-0 z-40`, latar putih opacity 95%, blur,
 | Navigasi | Padding horizontal |
 | --- | --- |
 | `#main-navigation`, pencari/penghuni | **0 px**; `px-5` dan `min-[390px]:px-6` sudah dihapus |
-| Navigasi pemilik dan admin | **20 px**, menjadi **24 px** mulai lebar 390 px |
+| Navigasi pemilik dan admin | **8 px** untuk semua lebar (revisi pengguna; sebelumnya 20/24 px) |
 
-Perbedaan ini memang ada di `index.html` saat dokumentasi diperbarui. Jangan menyamakan semua bar menjadi tanpa padding tanpa perubahan desain yang disetujui.
+Nilai di atas adalah keputusan terbaru untuk aplikasi Flutter; `index.html` masih memakai 20/24 px dan tidak diubah. Jangan menyamakan semua bar menjadi tanpa padding tanpa perubahan desain yang disetujui. Di Flutter, nilai diatur oleh `gutter()` (konten) dan `navGutter()` (bar pemilik/admin) pada `flutter_app/lib/app/theme.dart`.
 
 Detail Kos mengganti menu dengan footer harga dan Hubungi WhatsApp. Form serta Detail Barang memakai footer aksi tersendiri. Footer aksi bukan bottom navigation dan tetap memiliki padding horizontalnya sendiri.
 
@@ -245,8 +245,8 @@ Detail Kos mengganti menu dengan footer harga dan Hubungi WhatsApp. Form serta D
 
 | Elemen | Perilaku saat ini |
 | --- | --- |
-| Stack kartu Beranda | Pergantian kartu memakai transform/translate/scale/rotate/opacity, 560 ms, easing `cubic-bezier(.22,1,.36,1)` |
-| Lapisan stack | Kartu belakang naik 18/34 px dengan scale 0.94/0.88; kartu keluar bergeser ke kiri dan berotasi ringan |
+| Stack kartu Beranda | HTML: 560 ms, `cubic-bezier(.22,1,.36,1)`. **Flutter (revisi pengguna):** kartu depan mengikuti jari saat digeser; dilepas melewati ±28% lebar atau dilempar cepat → keluar ke arah geseran (kiri **atau kanan**) ±200–420 ms ease-out; geseran pendek kembali ke tengah dengan pegas |
+| Lapisan stack | Kartu belakang naik 18/34 px dengan scale 0.94/0.88 dan maju bertahap sebanding jarak geser; kartu depan berotasi ringan searah geseran (poros bawah); kartu yang didaur ulang muncul perlahan di belakang (320 ms). Ketukan kartu/titik keluar ke kiri |
 | Persiapan foto | Foto kartu berikutnya didecode sebelum pergantian |
 | Busy state | Interaksi pergantian dikunci selama transisi; kartu belakang dibuat inert |
 | Dialog | Opacity dan translate, 300 ms, ease-out, dengan transition discrete |
