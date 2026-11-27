@@ -1,215 +1,343 @@
-# Articles — Design Style & Design System
+# Temu Kos — Design Style & Design System
 
-Dokumentasi gaya visual dan komponen UI aplikasi membaca **Articles**. Sumber implementasi saat ini adalah [`reference-ui.html`](./reference-ui.html), dengan referensi visual screen tengah dari gambar desain. Bagian lanjutan daftar artikel, catatan penutup, dan navigasi bawah merupakan pengembangan yang mengikuti gaya referensi.
+Diperbarui: 27 November 2026.
 
-Nilai di bawah mencatat implementasi saat ini. Rekomendasi untuk pengembangan ditandai secara terpisah; dokumentasi ini bukan pernyataan bahwa desain sudah lolos pengujian visual atau aksesibilitas.
+Dokumen ini mendokumentasikan tampilan dan pola interaksi yang diterapkan pada [index.html](<C:/Users/LABA/Documents/Tugas/Semester 5/PEMMOB/UAS/index.html>). Acuan produk adalah prototipe pencarian dan pengelolaan kos di Bali, dengan konteks pencari/penghuni, pemilik, dan Super Admin.
 
-## 1. Arah visual
+Dokumen ini menggantikan dokumentasi Articles serta seluruh catatan iterasi sebelumnya. Nama token di bawah merupakan istilah dokumentasi; implementasi saat ini masih memakai utility Tailwind dan nilai literal, bukan variabel tema terpusat.
 
-**Tenang, minimal, dan berorientasi pada konten.** Latar putih, permukaan kartu abu-abu sangat muda, teks gelap, dan ruang kosong membentuk hierarki utama. Aksen pink dipakai selektif pada aktivitas membaca dan status bookmark.
+## 1. Karakter desain
 
-- Gunakan satu kolom agar alur membaca terasa natural di ponsel.
-- Bedakan kelompok konten melalui jarak dan warna permukaan, bukan garis atau bayangan yang dominan.
-- Gunakan sudut membulat besar untuk kartu dan bentuk pil untuk kontrol.
-- Utamakan judul artikel; metadata memiliki bobot dan warna lebih ringan.
-- Pertahankan elemen statistik bergaya pixel sebagai ciri khas, sementara teks antarmuka memakai sans-serif.
-- Hindari gradien, warna aksen tambahan yang dominan, dan dekorasi yang bersaing dengan konten.
+**Tenang, monokrom, ramah, dan berfokus pada tempat tinggal.** Foto kamar menjadi pusat perhatian pada alur pencarian; informasi dan aksi pengelolaan menjadi pusat perhatian pada alur pemilik/admin.
 
-## 2. Layout dan responsive
+- Gunakan putih dan abu-abu sebagai permukaan, hitam sebagai penekanan serta aksi utama.
+- Foto tetap berwarna alami, dengan nuansa putih, abu-abu, dan kayu muda.
+- Gunakan sudut membulat besar pada kartu dan bentuk pil pada tombol, badge, serta filter.
+- Bentuk hierarki lewat ukuran teks, jarak, dan perbedaan permukaan. Bayangan dipakai terbatas.
+- Status dibedakan melalui teks, ikon, garis, dan isi permukaan; tidak bergantung pada warna.
+- Bahasa antarmuka Indonesia, dengan nada hangat seperti “Tempat pulang. Awal cerita.” Form dan konfirmasi memakai kalimat langsung.
 
-Pendekatan **mobile-first**: aturan dasar berlaku untuk layar kecil, lalu penyesuaian ditambahkan pada breakpoint yang lebih besar. Ukuran dalam tabel menggunakan CSS pixel.
+Hijau dan pink bukan aksen aktif. Tipografi pixel dan komponen statistik membaca dari referensi Articles tidak menjadi bagian sistem Temu Kos.
 
-| Area | Spesifikasi saat ini | Tailwind |
-| --- | --- | --- |
-| App shell | Lebar 100%, maksimum 440 px, rata tengah | `w-full max-w-[440px] mx-auto` |
-| Tinggi minimum | Mengikuti tinggi viewport dinamis | `min-h-dvh` |
-| Padding horizontal, <390 px | 20 px | `px-5` |
-| Padding horizontal, ≥390 px | 24 px | `min-[390px]:px-6` |
-| Header mobile | Padding atas 48 px, bawah 20 px | `pt-12 pb-5` |
-| Header, ≥640 px | Padding atas 40 px | `sm:pt-10` |
-| App shell, ≥640 px | Margin vertikal 32 px, radius 36 px | `sm:my-8 sm:rounded-[36px]` |
-| Latar luar, ≥640 px | Abu-abu `#e9eaec` | `sm:bg-[#e9eaec]` |
-| Navigasi bawah | Sticky ke bawah, lapisan 10 | `sticky bottom-0 z-10` |
-| Safe area bawah | Nilai terbesar antara 16 px dan inset perangkat | `pb-[max(16px,env(safe-area-inset-bottom))]` |
+## 2. Fondasi layout
 
-Urutan halaman: **header → statistik membaca → filter → daftar artikel → catatan penutup → navigasi bawah**.
+### App shell dan breakpoint
 
-Pada layar besar, pengalaman tetap berupa kolom aplikasi yang ringkas. Jangan otomatis mengubahnya menjadi dashboard multikolom. Jika menambah komponen, gunakan lebar fleksibel, teks yang dapat membungkus, dan hindari tinggi tetap pada konten teks.
+| Bagian | Implementasi saat ini |
+| --- | --- |
+| Canvas di luar aplikasi | `bg-[#e9e9e9]` |
+| App shell | `mx-auto w-full max-w-[430px] bg-white` |
+| Tinggi | `min-h-dvh`, layout utama `flex flex-col` |
+| Desktop/tablet mulai `sm` | Margin vertikal 32 px, tinggi minimum 844 px, radius shell 42 px |
+| Bayangan shell pada `sm` | `0 24px 70px -30px #00000014` |
+| Overflow shell | `overflow-x-clip` |
+| Status bar contoh | Tinggi 57 px, waktu dan indikator dekoratif; `aria-hidden` |
+| Konten umum | Padding horizontal 20 px; menjadi 24 px pada lebar ≥390 px |
+| Header daftar/form | Umumnya `pt-3 pb-5`, tombol kembali 44 px bila diperlukan |
+
+Mobile first berarti halaman tetap satu kolom. Pada layar lebar, aplikasi menjadi shell terpusat; belum ada layout dashboard multi-kolom untuk desktop.
+
+### Spacing
+
+| Penggunaan | Nilai yang umum |
+| --- | --- |
+| Ikon ke label / metadata rapat | 4–8 px |
+| Jarak elemen dalam satu baris | 12–16 px |
+| Padding kartu daftar | 16 px |
+| Padding kartu ringkasan | 20–24 px |
+| Jarak antar field | 20–24 px |
+| Jarak antar section utama | 24–32 px |
+| Jarak antar kartu | 10–16 px |
+
+Gunakan skala ini untuk komponen baru. Nilai yang lebih kecil pada metadata tidak berarti seluruh konten perlu dipadatkan.
+
+### Pengecualian layout yang sudah diterapkan
+
+- Stack kartu Beranda memakai padding horizontal 12 px dan ruang atas 63 px untuk menampilkan lapisan belakang.
+- Hero foto Detail Kos memakai padding luar 12 px; konten detail mendapat inset tambahan.
+- Header dan footer Detail Kos menggunakan padding horizontal 20 px.
+- Bottom bar utama pencari/penghuni tidak memiliki padding horizontal, sesuai keputusan terakhir. Bottom bar pemilik/admin masih memakai 20/24 px. Rinciannya ada pada bagian navigasi.
 
 ## 3. Token warna
 
-Nama token merupakan alias dokumentasi untuk nilai yang digunakan dalam utility Tailwind; belum berupa variabel CSS atau konfigurasi tema.
-
-| Token semantik | Nilai | Penggunaan |
+| Token dokumentasi | Nilai | Penggunaan |
 | --- | --- | --- |
-| `canvas` | `#ffffff` | Permukaan aplikasi, pilihan periode aktif |
-| `canvas-outer` | `#e9eaec` | Latar luar pada layar besar |
-| `surface` | `#f7f7f7` | Kartu statistik, kartu artikel, hover menu |
-| `surface-control` | `#f4f4f2` | Tombol ikon header |
-| `surface-segment` | `#eae9e6` | Track pilihan Day / Week / Month |
-| `text-primary` | `#111111` | Judul halaman, judul artikel, nama penulis |
-| `text-secondary` | `#747472` | Label statistik |
-| `text-body-muted` | `#777774` | Cuplikan bacaan dan ikon bookmark default |
-| `text-muted` | `#92928f` | Tanggal dan label pendukung |
-| `text-subtle` | `#a1a19e` | Kategori, durasi, navigasi nonaktif |
-| `border-control` | `#dededc` | Filter dan tombol sekunder |
-| `border-divider` | `#e7e7e5` | Pemisah konten artikel |
-| `border-navigation` | `#efefed` | Garis atas navigasi |
-| `action-primary` | `#292a36` | Tombol Continue |
-| `selection-active` | `#000000` | Filter aktif |
-| `accent` | `#ff3975` | Batang grafik unggulan, bookmark terpilih |
-| `accent-soft` | `#ffdae5` | Isi bookmark terpilih, seleksi teks |
-| `chart-default` | `#afb1b9` | Batang grafik reguler |
-| `chart-muted` | `#d4d5d9` | Batang Today / periode parsial |
+| `canvas` | `#e9e9e9` | Latar luar app shell |
+| `surface` | `#ffffff` | Halaman, tombol sekunder, sebagian input |
+| `surface-muted` | `#f5f5f5` | Ringkasan, filter, empty state, kartu pengantar |
+| `surface-card` | `#fafafa` | Kartu daftar dan permukaan dialog |
+| `surface-soft` | `#efefef` / `#ededed` | Badge netral dan avatar inisial |
+| `ink` | `#181818` | Teks utama body |
+| `ink-strong` | `#171717` / hitam | Tombol utama, pilihan aktif, dashboard utama |
+| `ink-secondary` | `#737373` | Informasi pendukung yang lebih tegas |
+| `ink-muted` | `#858585` | Deskripsi, label sekunder |
+| `ink-subtle` | `#929292` / `#999999` | Metadata, bantuan, placeholder |
+| `ink-inactive` | `#a1a1a1` | Menu bawah tidak aktif |
+| `border` | `#e2e2e2` / `#e7e7e7` | Input dan kartu |
+| `divider` | `#eeeeee` / `#e5e5e5` | Pemisah navigasi dan baris informasi |
+| `border-action` | `#dedede` | Tombol sekunder |
+| `overlay` | `#1a1a1a` pada opacity 40% | Backdrop dialog |
 
-Avatar inisial boleh menggunakan pastel lembut: hijau `#e4e7df` dengan teks `#5d6e50`, atau ungu `#e8dfe9` dengan teks `#8b6d90`. Batasi warna ini pada identitas penulis.
+Kartu dashboard gelap memakai teks putih; label pendukung memakai putih dengan opacity sekitar 60–65%. Teks di atas foto memakai overlay gradasi hitam transparan agar tetap terbaca.
+
+Warna abu-abu yang berdekatan di tabel mencatat variasi yang memang ada pada source. Jangan menambah variasi baru tanpa kebutuhan komponen yang jelas.
 
 ## 4. Tipografi
 
-Font utama: **Inter**, fallback `sans-serif`, bobot 400, 500, 600, dan 700. Font statistik: **Pixelify Sans**, fallback `monospace`, bobot 500. Font dimuat melalui Google Fonts.
+Font utama **DM Sans**, dimuat dari Google Fonts dengan bobot 400, 500, 600, dan 700. Fallback: `sans-serif`. Body memakai antialiasing.
 
-| Peran | Font | Ukuran / line-height | Bobot | Letter spacing |
-| --- | --- | --- | --- | --- |
-| Judul halaman | Inter | 30 / 40 px | 700 | -1.3 px |
-| Angka statistik | Pixelify Sans | 42 / 48 px | 500 | -2 px |
-| Judul artikel | Inter | 19 / 25 px | 500 | -0.5 px |
-| Tanggal / label statistik | Inter | 13 / 20 px | 500 | Normal |
-| Isi cuplikan artikel | Inter | 13 / 24 px | 400 | Normal |
-| Nama penulis | Inter | 12 / 20 px | 600 | Normal |
-| Metadata artikel | Inter | 12 / 20 px | 400 | Normal |
-| Tombol artikel | Inter | 12 / 20 px | 500 | Normal |
-| Filter, <390 px | Inter | 11 / 20 px | 500 | Normal |
-| Filter, ≥390 px | Inter | 12 / 20 px | 500 | Normal |
-| Pilihan periode | Inter | 11 / 20 px | 500 | Normal |
-| Label navigasi | Inter | 10 / 16 px | 500 | Normal |
-| Label grafik | Inter | 9 / 16 px | 400; Today 600 | Normal |
-
-Ukuran metadata yang kecil mengikuti slicing. **Rekomendasi pengembangan:** evaluasi keterbacaan pada perangkat nyata, gunakan `rem` agar ukuran mengikuti preferensi pengguna, dan perbesar teks sekunder bila diperlukan. Pertahankan perbedaan hierarki ketika ukuran diperbesar.
-
-## 5. Spacing, radius, border, dan elevation
-
-Gunakan skala dasar 4 px untuk jarak umum. Nilai khusus dipertahankan bila diperlukan untuk kesesuaian referensi.
-
-| Nilai | Penggunaan |
+| Peran | Ukuran / bobot / tinggi baris yang umum |
 | --- | --- |
-| 4 px | Jarak ikon–label navigasi, jarak judul–tanggal |
-| 6–8 px | Jarak antar filter; 8 px untuk avatar–nama dan ikon–teks |
-| 12 px | Jarak antar kartu, jarak sebelum judul dan baris aksi |
-| 14 px | Jarak filter ke daftar artikel |
-| 15 px | Jarak statistik ke area filter |
-| 16 px | Padding kartu |
-| 20–24 px | Padding horizontal halaman |
-| 28–32 px | Ruang catatan penutup |
+| Judul halaman daftar/form | 25–26 px, semibold, 32 px |
+| Judul dashboard | 28 px, semibold, 36 px |
+| Judul section | 20–21 px, semibold, 28 px |
+| Judul kartu | 18–21 px, medium/semibold, 27–28 px |
+| Judul hero Detail Kos | 34 px, semibold, 35 px |
+| Angka utama dashboard admin | 44 px, medium, 48 px |
+| Angka/nominal ringkasan | 27–32 px, medium, 36–40 px |
+| Isi form dan tombol | 12–14 px, regular/medium, 20–24 px |
+| Deskripsi | 12–14 px, regular, 24 px |
+| Metadata/bantuan | 10–12 px, regular, 16–24 px |
+| Label bottom bar | 10 px, medium, 16 px |
 
-| Elemen | Radius / border / shadow |
+Judul besar memakai letter spacing negatif sekitar −0.4 sampai −1 px. Angka besar dapat memakai hingga −1.5 px. Jangan menerapkan tracking rapat pada teks bantuan.
+
+Gunakan `break-words` untuk nama panjang, `break-all` untuk email/nomor panjang bila diperlukan, dan `min-w-0` pada kolom fleksibel. Angka statistik yang dibandingkan secara horizontal dapat memakai `tabular-nums`.
+
+## 5. Bentuk, garis, dan elevasi
+
+| Komponen | Radius umum |
 | --- | --- |
-| Kartu statistik dan artikel | Radius 21 px; tanpa border atau shadow |
-| App shell desktop | Radius 36 px; shadow `0 16px 80px #00000008` |
-| Tombol dan filter | `rounded-full`; border 1 px untuk varian outline |
-| Avatar | Radius 7 px |
-| Menu opsi | Radius 16 px; border 1 px `#e9e9e7`; `shadow-lg` |
-| Segmen periode aktif | Putih; `shadow-sm` |
-| Navigasi bawah | Border atas 1 px; putih 95%; `backdrop-blur-xl` |
+| Tombol utama/sekunder, chip, badge, avatar | `rounded-full` |
+| Input/select | 17–18 px |
+| Pemilih lokasi/kos | 19–20 px |
+| Wadah ikon kecil | 15–18 px |
+| Kartu daftar teks | 21–24 px |
+| Kartu kos bergambar | 24–25 px |
+| Kartu pengantar/promosi | 23–26 px |
+| Ringkasan utama dashboard | 28 px |
+| Hero foto Detail Kos | 29 px |
+| Stack kartu Beranda | 30 px |
+| Dialog | 32 px |
 
-## 6. Komponen
+Garis umum 1 px dan abu-abu muda. Kartu daftar biasanya tidak memakai bayangan. Bayangan lebih terlihat pada shell desktop, stack kartu, dialog, dan toast.
 
-### Header
+## 6. Ikon dan fotografi
 
-Judul dan tanggal berada di kiri; dua kontrol lingkaran berada di kanan. Kontrol berukuran 40 × 40 px dengan jarak 8 px. Ikon pencarian berukuran 19 px. Chevron ganda di samping judul saat ini bersifat dekoratif.
+### Ikon
 
-Menu opsi menggunakan elemen native `details` / `summary`, tampil di bawah sisi kanan kontrol, dengan lebar 176 px dan lapisan 20. Ikon pencarian saat ini hanya menuju daftar artikel; belum menyediakan pencarian teks.
+Ikon memakai SVG inline melalui `<symbol>` dan `<use>`, umumnya `viewBox="0 0 24 24"`, `fill-none`, serta `stroke-current`.
 
-### Reading time card
+- Stroke umum 1.5 px; ikon navigasi umumnya 1.7 px.
+- Ukuran ikon kecil 14–16 px, ikon standar 20 px, ikon pengantar 24–32 px.
+- Beranda dan Dashboard menggunakan ikon `house`.
+- Ikon hati menjadi penanda favorit; state tersimpan memakai isi/permukaan yang lebih tegas.
+- Tipe kos Putra/Putri/Campur menggunakan simbol figur manusia yang sekeluarga, bukan simbol gender tunggal.
+- Ikon dekoratif disembunyikan dari pembaca layar; kontrol ikon diberi nama aksesibel.
 
-Kartu terdiri atas label dan segmented control pada baris pertama, angka statistik, keterangan periode, lalu visualisasi aktivitas.
+### Foto
 
-- Default: **Week**.
-- Segmented control memiliki padding luar 3 px; tiap pilihan memiliki padding horizontal 12 px dan vertikal 2 px.
-- Week: tujuh kolom, tinggi area grafik 65 px, gap 20 px, batang rata bawah.
-- Month: empat kolom dengan tinggi area grafik 56 px.
-- Day: progress bar setinggi 12 px dengan track `#e6e6e8`.
-- Batang unggulan memakai pink; batang lain tetap netral. Label Today ditebalkan.
-- Tooltip kecil di atas batang unggulan menampilkan durasi.
+Aset aktif menggambarkan kos kelas menengah yang rapi: kamar ringkas, kasur single, meja belajar, pencahayaan alami, dan furnitur kayu muda. Nama, wilayah, harga, serta fasilitas tetap data contoh.
 
-Nilai dan tinggi grafik saat ini merupakan data contoh statis. Teks **“3h 83m”** dipertahankan dari referensi visual; pada integrasi data nyata, normalisasi durasi dan hitung total, rata-rata, label, serta grafik dari sumber data yang sama.
+Sumber aset dicatat pada [assets/sources.md](<C:/Users/LABA/Documents/Tugas/Semester 5/PEMMOB/UAS/assets/sources.md>). Foto remote berasal dari URL Rukita yang tercantum di source; file `*-premium.jpg` bukan aset aktif.
 
-### Filter pill
+Foto menggunakan `object-cover`. Rasio mengikuti konteks: kartu kos pemilik sekitar 1.65–1.9, daftar admin 1.8, stack Beranda 0.842, dan hero Detail Kos 0.826. Foto form dapat dipreview, diganti, atau dihapus. Tanpa foto, gunakan placeholder rumah monokrom.
 
-Pilihan: **All**, **In progress**, **Saved**, **Audio**. Gunakan satu pilihan aktif dalam satu grup radio.
+## 7. Komponen inti
 
-| State | Tampilan |
+### Tombol dan kontrol ikon
+
+| Varian | Spesifikasi |
 | --- | --- |
-| Default | Putih, teks gelap, border `#dededc` |
-| Selected | Hitam, teks putih, border hitam |
-| Keyboard focus | Outline 2 px pada label |
+| Primary | Pil hitam `#171717`, teks putih, tinggi umum 44–48 px |
+| Secondary | Pil putih/transparan, border `#dedede`, teks gelap |
+| Tertiary | Teks/ikon abu-abu; aksi kecil dapat memakai underline |
+| Icon button | Lingkaran, ukuran umum 40–44 px |
+| CTA Detail Kos | Tinggi minimum 56 px, dipasangkan dengan harga bulanan |
+| Disabled | Opacity/teks diredupkan, `disabled`, dan alasan bila aksi diblokir |
 
-Padding vertikal 7 px; horizontal 11 px, menjadi 13 px pada viewport ≥390 px. Filter menampilkan artikel berdasarkan atribut progres, checkbox bookmark, atau atribut audio.
+Tampilan aksi Hapus tetap monokrom. Konfirmasi dan kalimat dampaknya membedakan aksi destruktif. Jangan hanya mengubah warna untuk menyampaikan risiko.
 
-### Article card
+### Input dan pilihan
 
-Anatomi kartu: **avatar + penulis + kategori → judul → durasi / metadata audio → aksi baca + bookmark → cuplikan opsional**.
+- Input umumnya tinggi minimum 52 px, border `#e2e2e2`, radius 17 px, padding horizontal 16 px, dan vertikal 12 px.
+- Label 13 px dengan penanda wajib yang lebih redup.
+- Search input memakai ikon kiri dan padding kiri 44 px.
+- Select memakai permukaan putih atau `#f5f5f5`; sebagian memakai chevron khusus.
+- Radio chip: pilihan aktif hitam/putih, pilihan lain putih dengan border.
+- Checkbox fasilitas: bentuk pil dengan indikator centang; mendukung pilihan jamak.
+- Error muncul dekat field, memakai `role="alert"` dan `aria-invalid`; border/ring menjadi lebih tegas tanpa menambah aksen warna.
+- Nominal Rupiah memakai awalan `Rp` dan preview nilai terformat.
+- Form memakai footer sticky Simpan/Batal; bottom navigation tidak tampil saat mengisi form.
 
-- Avatar 24 × 24 px, foto dengan `object-cover` atau inisial pastel.
-- Padding 16 px dan jarak antar kartu 12 px.
-- Judul dapat membungkus tanpa pemotongan tetap.
-- Continue: pil gelap, ikon panah 16 px, teks durasi tersisa lebih redup.
-- Start reading: pil outline, padding horizontal 14 px dan vertikal 8 px.
-- Bookmark: area kontrol 36 × 36 px, ikon 20 px.
-- Bookmark aktif: outline pink dengan isi pink muda.
-- Cuplikan muncul melalui target URL hash, dengan divider atas dan line-height longgar.
+### Kartu kos
 
-Bookmark dan filter memakai state HTML lokal; belum ada penyimpanan lintas reload. Metadata Audio merupakan contoh tampilan; pemutar audio belum tersedia.
+Foto membentuk area utama. Informasi berikutnya berurutan: lokasi, nama, harga atau statistik kamar, lalu aksi. Badge tipe kos dan tombol hati berada di area foto bila sesuai konteks.
 
-### Navigasi bawah
+Kartu pencari menonjolkan harga dan fasilitas. Kartu pemilik menonjolkan jumlah total/kosong/terisi. Kartu admin menambahkan pemilik, rating, dan status tampil di pencarian.
 
-Tiga item: **Articles**, **Activity**, **For you**. Setiap item memiliki lebar 80 px, ikon 20 px, dan jarak ikon–label 4 px. Articles ditandai sebagai halaman aktif dengan teks gelap dan `aria-current="page"`; item lain berwarna redup.
+### Kartu daftar teks
 
-Saat ini setiap item merupakan anchor ke bagian halaman. Jika dikembangkan menjadi beberapa halaman, ubah penanda aktif mengikuti rute yang sedang dibuka.
+Penghuni, user, barang, dan pembayaran memakai pola yang sama: ikon/avatar inisial, judul, metadata, pemisah tipis, informasi utama, lalu aksi. Foto tidak dibutuhkan untuk data administratif.
 
-### Catatan penutup
+Badge tidak boleh menggantikan label yang penting. Bedakan status akun, verifikasi pemilik, ketersediaan kamar, kondisi barang, dan status penghuni sebagai konsep yang terpisah.
 
-Konten rata tengah dengan simbol kecil, kalimat utama pendek, dan satu baris pendukung. Pertahankan nada yang ringan, seperti “A little time, well read.” Hindari pesan yang memberi tekanan untuk mengejar target.
+### Ringkasan dan statistik
 
-## 7. Ikon dan aset
+Kartu hitam menonjolkan nominal pembayaran atau jumlah pengguna. Kartu abu-abu dipakai untuk ringkasan pendukung. Statistik dua/tiga kolom umumnya rata tengah dengan divider tipis.
 
-Gunakan SVG outline dengan `viewBox="0 0 24 24"`, `fill-none`, dan `stroke-current`. Ketebalan garis umum 1.5–1.8 px; chevron judul menggunakan 2.5 px. Ikon menggunakan keluarga bentuk yang sama: search, bookmark, arrow, headphones, book, dan chart.
+**Pengecualian dashboard admin:** rincian role Pencari/Pemilik/Admin memakai `flex justify-between`, dengan kelompok kiri rata kiri, tengah rata tengah, dan kanan rata kanan. Ini mengikuti keputusan desain yang sudah diterapkan pada source.
 
-Foto avatar saat ini berasal dari layanan placeholder eksternal. Ganti dengan aset penulis saat integrasi; gunakan avatar inisial sebagai fallback. Jangan menjadikan ketersediaan foto sebagai syarat agar baris penulis tetap rapi.
+### Dialog / bottom sheet
 
-## 8. Interaksi dan aksesibilitas
+Komponen bersama adalah native `<dialog id="app-dialog">` dengan `showDialog(title, content, variant)`.
 
-Implementasi menggunakan HTML semantik dan utility Tailwind: radio untuk pilihan tunggal, checkbox untuk bookmark, `details` untuk menu, serta anchor dan `:target` untuk cuplikan. State visual menggunakan varian `has-[:checked]`, `has-[:focus-visible]`, dan `target:block`.
+- Mobile: menempel di bawah, lebar penuh hingga maksimum 430 px, sudut atas 32 px, tinggi maksimum 90dvh.
+- Mulai `sm`: berjarak 24 px dari bawah, lebar `calc(100% - 48px)` hingga maksimum shell, semua sudut 32 px, tinggi maksimum 85dvh.
+- Backdrop gelap 40% dengan blur 6 px.
+- Handle dekoratif di atas, label kecil Temu Kos, judul 26 px, dan tombol tutup 40 px.
+- Padding isi 24 px; padding bawah minimum 28 px atau safe area.
+- Detail, filter, konfirmasi, lokasi, dan moderasi memakai komponen yang sama.
+- Varian galeri menghilangkan handle, menampilkan foto tanpa padding, dan menempatkan tombol tutup di atas foto.
+- Konfirmasi menampilkan objek yang akan diubah, dampak tindakan, Batal, dan satu tombol konfirmasi.
 
-- Gunakan `header`, `main`, `section`, `article`, dan `nav` sesuai perannya.
-- Beri nama aksesibel pada kontrol ikon dan legend pada grup radio.
-- Pertahankan input `sr-only` agar tetap tersedia untuk keyboard dan pembaca layar.
-- Sediakan ringkasan tekstual untuk grafik dan nilai ARIA untuk progress meter.
-- Jangan memakai warna sebagai satu-satunya penanda pilihan; sertakan checked state dan perubahan bentuk/isi yang jelas.
-- Jangan menghilangkan focus indicator ketika menambah komponen.
+### Toast dan empty state
 
-**Rekomendasi sebelum produksi:** ukur kontras teks abu-abu, perbesar target sentuh menuju minimal 44 × 44 px, uji urutan fokus, dan uji pembesaran teks. Kontrol 36–40 px serta beberapa metadata 9–12 px pada slicing belum memenuhi target rekomendasi tersebut.
+Toast berupa pil `#262626` dengan teks putih 13 px, posisi fixed rata tengah di bawah, `z-50`, dan `role="status"`. Pesan tampil sekitar 2.6 detik.
 
-## 9. Aturan implementasi dan perluasan
+Empty state memakai kartu abu-abu, ikon netral, judul singkat, deskripsi, dan aksi pemulihan yang relevan. Bedakan data belum ada, hasil filter kosong, tidak ada akses/relasi, dan seluruh pekerjaan selesai.
 
-1. Gunakan utility Tailwind untuk styling, termasuk arbitrary values bila ukuran tidak tersedia pada skala default.
-2. Hindari inline `style`, blok `<style>`, CSS terpisah, atau JavaScript yang mengubah styling untuk mempertahankan pola implementasi slicing.
-3. Gunakan token semantik di dokumentasi ini sebagai rujukan agar nilai warna dan ukuran tidak berkembang tanpa aturan.
-4. Tambahkan konten baru dengan pola kartu, tipografi, radius, dan spacing yang sudah ada.
-5. Batasi pink pada penekanan statistik dan status; aksi utama tetap gelap.
-6. Pertahankan tampilan default yang tenang tanpa animasi dekoratif. Jika menambah transisi, hormati preferensi reduced motion.
-7. Saat filter dapat menghasilkan nol artikel, tambahkan empty state yang menjelaskan kondisi dan memberi jalan kembali ke All. Empty state belum diimplementasikan.
-8. Pisahkan data contoh dari data aktual saat integrasi. Simpan bookmark, hitung statistik, dan tangani status audio sesuai kemampuan aplikasi yang tersedia.
+## 8. Navigasi bawah dan footer aksi
 
-## 10. Checklist review desain
+### Aturan bersama
 
-- [ ] Layout satu kolom dan tidak overflow horizontal pada lebar 320, 390, 440, serta ≥640 px.
-- [ ] Padding horizontal berubah dari 20 ke 24 px pada breakpoint 390 px.
-- [ ] Kartu memakai permukaan, radius, dan padding yang konsisten.
-- [ ] Judul artikel tetap menjadi fokus setelah angka statistik.
-- [ ] Filter, pilihan periode, bookmark, menu, dan anchor dapat dioperasikan dengan keyboard.
-- [ ] Navigasi bawah dan safe area tidak menutupi konten atau fokus.
-- [ ] Font dan avatar memiliki fallback saat sumber eksternal gagal dimuat.
-- [ ] Kontras, ukuran teks, target sentuh, serta pembesaran teks diuji pada perangkat nyata.
-- [ ] Statistik dan label konsisten saat data nyata dihubungkan.
+Bottom navigation memakai `sticky bottom-0 z-40`, latar putih opacity 95%, blur, serta garis atas `#eeeeee`.
 
-Pemeriksaan di atas merupakan daftar verifikasi lanjutan, bukan hasil pengujian yang sudah selesai. Perbandingan visual browser belum terverifikasi pada sesi slicing sebelumnya karena koneksi localhost dibatasi.
+- Lima kolom sama lebar: `grid grid-cols-5`.
+- Semua item di tengah kolom: `[&>*]:justify-self-center`.
+- Lebar target minimum 44 px dan tinggi item minimum 44 px.
+- Ikon di atas label dengan gap 4 px; ikon 20 px, label 10 px.
+- Item ketiga tepat di tengah. Jangan menggeser item pertama/terakhir ke tepi secara khusus.
+- Padding atas 12 px; bawah `max(16px, env(safe-area-inset-bottom))`.
+- Menu aktif memakai teks/ikon gelap; lainnya `#a1a1a1`.
+- Gunakan `aria-current="page"` untuk halaman aktif atau `location` untuk konteks induknya.
+
+### Menu per role
+
+| Konteks | Urutan menu |
+| --- | --- |
+| Pencari/penghuni | Beranda · Cari · Kos Saya · Favorit · Profil |
+| Pemilik | Dashboard · Kamar · Penghuni · Pembayaran · Profil |
+| Super Admin | Dashboard · Verifikasi · User · Kos · Profil |
+
+### Padding horizontal: kondisi terbaru
+
+| Navigasi | Padding horizontal |
+| --- | --- |
+| `#main-navigation`, pencari/penghuni | **0 px**; `px-5` dan `min-[390px]:px-6` sudah dihapus |
+| Navigasi pemilik dan admin | **20 px**, menjadi **24 px** mulai lebar 390 px |
+
+Perbedaan ini memang ada di `index.html` saat dokumentasi diperbarui. Jangan menyamakan semua bar menjadi tanpa padding tanpa perubahan desain yang disetujui.
+
+Detail Kos mengganti menu dengan footer harga dan Hubungi WhatsApp. Form serta Detail Barang memakai footer aksi tersendiri. Footer aksi bukan bottom navigation dan tetap memiliki padding horizontalnya sendiri.
+
+## 9. Gerak dan interaksi
+
+| Elemen | Perilaku saat ini |
+| --- | --- |
+| Stack kartu Beranda | Pergantian kartu memakai transform/translate/scale/rotate/opacity, 560 ms, easing `cubic-bezier(.22,1,.36,1)` |
+| Lapisan stack | Kartu belakang naik 18/34 px dengan scale 0.94/0.88; kartu keluar bergeser ke kiri dan berotasi ringan |
+| Persiapan foto | Foto kartu berikutnya didecode sebelum pergantian |
+| Busy state | Interaksi pergantian dikunci selama transisi; kartu belakang dibuat inert |
+| Dialog | Opacity dan translate, 300 ms, ease-out, dengan transition discrete |
+| Toast | Opacity/transform, 200 ms |
+| Favorit dan tombol | Transisi warna sederhana |
+| Routing | Pergantian kontainer lewat hash; scroll kembali ke atas dan fokus ke heading pada banyak halaman |
+
+Gunakan `motion-reduce:transition-none` dan helper `reduceMotion()` untuk menghormati preferensi reduced motion. Jangan menambah animasi dekoratif ke daftar administratif.
+
+Klik permukaan stack Beranda mengganti kos berikutnya. Tombol panah membuka Detail Kos; tombol hati mengubah favorit. “Mau ngekos di mana?” membuka sheet lokasi, sedangkan menu Cari membuka halaman pencarian tersendiri.
+
+## 10. Pola halaman yang sudah ada
+
+### Pencari dan penghuni
+
+| Halaman / route | Pola utama |
+| --- | --- |
+| Beranda — `#home` | Sapaan, stack foto, pemilih lokasi, pilihan kos, kartu checklist, penutup ringan |
+| Cari — `#search` | Search, filter lokasi/tipe/harga/fasilitas, urutan hasil, kartu kos |
+| Detail Kos — `#detail/:id` | Hero foto, statistik tiga kolom, deskripsi, fasilitas, kamar tersedia, galeri, lokasi, pengelola, ulasan, FAQ, CTA WhatsApp |
+| Favorit — `#favorites` | Kos tersimpan dan empty state |
+| Profil — `#profile` | Identitas, favorit/ulasan, hubungan penghuni, bantuan, akses demo pemilik/admin, logout demo |
+| Kos Saya — `#my-kos` | Tempat tinggal aktif, kamar, informasi pengelola, akses barang pribadi |
+| Daftar Barang — `#items` | Ringkasan, tambah, pencarian, filter kategori/kondisi, kartu barang |
+| Detail Barang — `#items/view/:id` | Identitas barang, jumlah, kondisi, tanggal beli, konteks kamar, ubah/hapus |
+| Form Barang — `#items/new`, `#items/edit/:id` | Nama, kategori, jumlah, kondisi, tanggal beli |
+
+Tiga statistik Detail Kos menempatkan nilai luas kamar, jumlah kamar tersedia, dan ikon tipe kos di tengah kolomnya. Section kalkulasi biaya ngekos yang sebelumnya dihapus bukan bagian halaman aktif.
+
+### Pemilik
+
+| Halaman / route | Pola utama |
+| --- | --- |
+| Dashboard — `#owner` | Pembayaran bulan ini, kamar kosong/terisi, pengingat belum bayar, kos yang dikelola |
+| Daftar Kos — `#owner/homes` | Ringkasan kos/kamar, search, sort, kartu bergambar |
+| Form Kos — `#owner/homes/new`, `#owner/homes/edit/:id` | Foto, nama, tipe, WhatsApp, wilayah, alamat, titik peta |
+| Daftar Kamar — `#owner/rooms`, `#owner/rooms/:homeId` | Pemilih kos, statistik, search nomor/tipe, filter status, kartu kamar |
+| Form Kamar — `#owner/room-form/new/:homeId?`, `#owner/room-form/edit/:homeId/:roomId` | Kos, nomor, tipe, harga, fasilitas, informasi status otomatis |
+| Daftar Penghuni — `#owner/residents`, `#owner/residents/:homeId` | Search nama, filter Aktif/Sudah Keluar, data kamar dan tanggal tinggal |
+| Form Penghuni — `#owner/resident-form/new/:homeId?`, `#owner/resident-form/edit/:id` | Data pribadi, tanggal masuk, kamar, akun pencari opsional |
+| Daftar Pembayaran — `#owner/payments`, `#owner/payments/:homeId` | Pilih kos/bulan, search penghuni, total nominal, kartu pembayaran |
+| Form Pembayaran — `#owner/payment-form/new/:homeId?/:residentId?`, `#owner/payment-form/edit/:id` | Kos/penghuni, bulan sewa, nominal, tanggal bayar |
+| Belum Bayar — `#owner/unpaid`, `#owner/unpaid/:homeId` | Bulan berjalan, daftar penghuni aktif tanpa catatan pembayaran, CTA dengan prefill |
+
+### Super Admin
+
+| Halaman / route | Pola utama |
+| --- | --- |
+| Dashboard — `#admin` | Akun per role, jumlah kos/pemilik terverifikasi, antrean verifikasi, akses pengelolaan |
+| Verifikasi — `#admin/verification` | Search, Menunggu/Disetujui/Ditolak, detail pengajuan, konfirmasi keputusan |
+| Kelola User — `#admin/users` | Search, filter role/status, detail, aktif/nonaktif, hapus dengan pembatasan |
+| Kelola Kos — `#admin/homes` | Semua kos, search kos/pemilik/wilayah, detail, moderasi ulasan, hapus dengan pembatasan |
+
+Login dan Registrasi belum dibuat pada implementasi yang didokumentasikan. Akses role saat ini berupa konteks demo dari Profil, bukan autentikasi produksi.
+
+## 11. State dan aturan yang memengaruhi UI
+
+| Konteks | Aturan tampilan/interaksi |
+| --- | --- |
+| Ketersediaan kamar | Mengikuti `activeOccupant`; tidak diedit lewat pilihan status pada form kamar |
+| Pencarian kos | Pemilik terverifikasi dan aktif, dengan minimal satu kamar kosong |
+| Penghuni | Kamar kosong ditawarkan saat tambah; kamar saat ini tetap tersedia saat ubah |
+| Penghuni keluar | Tanggal keluar dikonfirmasi; kamar kosong kembali dan riwayat tetap tersimpan |
+| Pembayaran | Pasangan penghuni/bulan harus unik; nominal awal mengikuti harga kamar dan dapat diubah |
+| Belum bayar | Hanya penghuni aktif tanpa catatan pembayaran bulan berjalan; bukan kalkulasi sisa tagihan parsial |
+| Barang | Milik penghuni yang terhubung ke akun aktif pada konteks Kos Saya |
+| Verifikasi pemilik | Status pending/approved/rejected terpisah dari status aktif akun |
+| Super Admin | Tidak dapat dinonaktifkan atau dihapus |
+| Hapus user | Diblokir bila masih memiliki kos; hubungan akun penghuni dilepas tanpa menghapus riwayat tinggal/barang/pembayaran |
+| Hapus kos | Diblokir bila masih memiliki kamar atau riwayat terkait |
+| Moderasi ulasan | Hapus memakai konfirmasi; rating dan jumlah ulasan dihitung kembali |
+
+Data demo memakai `localStorage` untuk sesi, favorit, ulasan, barang, properti, kamar, penghuni, pembayaran, keputusan verifikasi, status pengguna, serta moderasi admin. Bila penyimpanan gagal, beberapa aksi tetap berlaku pada sesi dan memberi pesan yang menjelaskan keterbatasan tersebut.
+
+Nominal memakai Rupiah dengan format Indonesia; tanggal umumnya `dd MMM yyyy`. Bulan berjalan pada modul pengelolaan mengikuti zona Asia/Makassar. Periode sewa dibedakan dari tanggal bayar.
+
+## 12. Aksesibilitas dan feedback
+
+Pola yang sudah dipakai meliputi label field, `sr-only`, nama aksesibel pada tombol ikon, `aria-current`, `aria-pressed`, `aria-live`, `role="status"`, `role="alert"`, fokus ke heading, dan focus outline yang terlihat.
+
+Native dialog memberi konteks modal dan pembatasan fokus. Tombol Batal pada konfirmasi umumnya menerima fokus terlebih dahulu. Alasan aksi disabled ditampilkan sebagai teks, dan pada beberapa komponen dihubungkan melalui `aria-describedby`.
+
+Sebagian metadata masih 10–11 px dan sebagian kontrol ikon 36–40 px. Kontras, pembesaran teks, serta ukuran target sentuh belum dinyatakan lolos audit. Jangan menyebut seluruh UI sudah memenuhi standar aksesibilitas berdasarkan penggunaan atribut saja.
+
+## 13. Pedoman implementasi dan perluasan
+
+1. Pertahankan utility Tailwind sebagai cara styling; source saat ini memakai Tailwind Browser v4 dari CDN.
+2. Pakai kembali symbol ikon, `icon()`, `showDialog()`, `toast()`, format Rupiah/tanggal, dan pola kartu/form yang sudah ada.
+3. Pertahankan lima kolom navigasi dan state aktif yang sesuai konteks. Ikuti pengecualian padding `main-navigation` yang tercatat di atas.
+4. Pilih varian kartu/radius yang sudah tersedia. Dokumentasi ini tidak mengharuskan refactor seluruh nilai lama menjadi satu radius.
+5. Batasi perubahan pada halaman yang sedang diiterasi; autentikasi dan halaman tambahan tidak dianggap selesai hanya karena ada entry pada PRD.
+6. Saat dipindahkan ke Flutter, petakan fondasi ke theme, komponen berulang ke widget bersama, dan halaman ke Page terpisah. Hash routing dan struktur satu file HTML adalah mekanisme prototipe.
+
+Dokumentasi ini disusun dari pembacaan source, bukan dari pengujian browser atau audit otomatis. Pembaruan dokumen tidak mengubah tampilan `index.html`.
