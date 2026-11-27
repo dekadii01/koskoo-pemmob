@@ -1,125 +1,582 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="A quieter place for your reading. Keep track of your time and pick up a good article.">
-  <title>Articles — A little time, well read.</title>
+  <meta name="theme-color" content="#e9e9e9">
+  <meta name="description" content="Cari kos yang pas untuk keseharianmu. Jelajahi kamar, fasilitas, dan biaya bulanan di Temu Kos.">
+  <title>Temu Kos — Temukan kosmu</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="m-0 bg-white font-['Inter',sans-serif] text-[#111111] antialiased selection:bg-[#ffdae5] sm:bg-[#e9eaec]">
+<body class="m-0 bg-[#e9e9e9] font-['DM_Sans',sans-serif] text-[#181818] antialiased selection:bg-[#e3e3e3] has-[dialog[open]]:overflow-hidden">
   <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
-    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></symbol>
-    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12v17L12 17l-6 3.5z"/></symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
-    <symbol id="headphones" viewBox="0 0 24 24"><path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12h3v8H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Zm16 0h-3v8h3a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1Z"/></symbol>
-    <symbol id="book" viewBox="0 0 24 24"><path d="M12 5v16M3 3.5c4-1 6 0 9 1.5 3-1.5 5-2.5 9-1.5v15c-4-1-6 0-9 1.5-3-1.5-5-2.5-9-1.5z"/></symbol>
-    <symbol id="chart" viewBox="0 0 24 24"><path d="M5 20v-7m7 7V4m7 16V9"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.3 5.3 0 0 0-7.5 0L12 6l-1.3-1.4a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.9a5.3 5.3 0 0 0 0-7.5Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5l-2 3Zm4 4h6"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M3 3h18M3 21h18"/><rect x="5" y="9" width="14" height="6" rx="2"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="m9 3-.7 2.4-2 .9L4 5.8 2 9.2l1.7 1.9v2L2 15l2 3.4 2.3-.5 2 .9L9 21h4l.7-2.2 2-.9 2.3.5 2-3.4-1.7-1.9v-2L20 9.2l-2-3.4-2.3.5-2-.9L13 3Z"/><circle cx="11" cy="12" r="3"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8m0-12.8L5.6 18.4"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="bed" viewBox="0 0 24 24"><path d="M3 18V7m18 11V7M3 15h18M3 10h18v5M6 10V6h12v4M3 18v3m18-3v3"/></symbol>
+    <symbol id="bath" viewBox="0 0 24 24"><path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-3Zm2 0V5a3 3 0 0 1 6 0M6 20v2m12-2v2m-8-17h3"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="wifi" viewBox="0 0 24 24"><path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/><circle cx="12" cy="20" r=".7"/></symbol>
+    <symbol id="car" viewBox="0 0 24 24"><path d="m5 8 2-5h10l2 5M3 9h18v9H3zM5 18v3m14-3v3M6 13h2m8 0h2"/></symbol>
+    <symbol id="leaf" viewBox="0 0 24 24"><path d="M20 3C9 1 2 8 5 16c8 7 17-1 15-13ZM4 21 16 9"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="kos-putra" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M8 21v-7H6.5l1-5a2 2 0 0 1 2-1.5h5a2 2 0 0 1 2 1.5l1 5H16v7m-4-7v7M9 8v6h6V8"/></symbol>
+    <symbol id="kos-putri" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M8 12 6.5 14M16 12l1.5 2M10 18v4m4-4v4M9.5 8h5l3 10h-11z"/></symbol>
+    <symbol id="kos-campur" viewBox="0 0 24 24"><circle cx="8" cy="6" r="2.5"/><circle cx="17" cy="7" r="2"/><path d="M2.5 21v-4a5.5 5.5 0 0 1 11 0v4Zm14-8a4.5 4.5 0 0 1 5 4.5V21H17"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
   </svg>
 
-  <div class="relative mx-auto min-h-dvh w-full max-w-[440px] bg-white sm:my-8 sm:overflow-hidden sm:rounded-[36px] sm:shadow-[0_16px_80px_#00000008]">
-    <header class="px-5 pb-5 pt-12 min-[390px]:px-6 sm:pt-10">
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <h1 class="flex items-center gap-1 text-[30px] font-bold leading-10 tracking-[-1.3px]">Articles <svg class="mt-1 h-6 w-4 fill-none stroke-[#a2a2a0]" viewBox="0 0 16 24" stroke-width="2.5" aria-hidden="true"><path d="m3 9 5-5 5 5m-10 6 5 5 5-5"/></svg></h1>
-          <p class="mt-1 text-[13px] font-medium leading-5 text-[#92928f]">Monday, 23 Nov</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <a href="#library" aria-label="Browse articles" class="flex size-10 items-center justify-center rounded-full bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-4"><svg class="size-[19px] fill-none stroke-current" stroke-width="1.8"><use href="#search"/></svg></a>
-          <details class="group relative">
-            <summary aria-label="More options" class="flex size-10 cursor-pointer list-none items-center justify-center rounded-full bg-[#f4f4f2] text-xl leading-none marker:content-none [&::-webkit-details-marker]:hidden">···</summary>
-            <div class="absolute right-0 top-12 z-20 w-44 rounded-2xl border border-[#e9e9e7] bg-white p-2 text-sm shadow-lg">
-              <a href="#reading-time" class="block rounded-lg px-3 py-2 hover:bg-[#f7f7f7]">Reading activity</a>
-              <a href="#library" class="block rounded-lg px-3 py-2 hover:bg-[#f7f7f7]">Your library</a>
-              <a href="#daily-note" class="block rounded-lg px-3 py-2 hover:bg-[#f7f7f7]">A little reminder</a>
-            </div>
-          </details>
-        </div>
+  <div class="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-clip bg-white sm:my-8 sm:min-h-[844px] sm:rounded-[42px] sm:shadow-[0_24px_70px_-30px_#00000014]">
+    <!-- A small status row reproduces the mobile reference. -->
+    <div aria-hidden="true" class="flex h-[57px] shrink-0 items-center justify-between px-9 pt-1 text-[16px] font-bold leading-5">
+      <span>9:41</span>
+      <div class="flex items-center gap-[6px]">
+        <svg class="h-3 w-[18px] fill-current" viewBox="0 0 20 14"><rect x="0" y="10" width="3" height="4" rx=".6"/><rect x="5" y="7" width="3" height="7" rx=".6"/><rect x="10" y="3" width="3" height="11" rx=".6"/><rect x="15" width="3" height="14" rx=".6"/></svg>
+        <svg class="h-[13px] w-[17px] fill-none stroke-current" viewBox="0 0 20 16" stroke-width="2.2"><path d="M2 5a12 12 0 0 1 16 0M5 9a7 7 0 0 1 10 0m-7 4a3 3 0 0 1 4 0"/></svg>
+        <svg class="h-3 w-6" viewBox="0 0 27 14"><rect x=".5" y=".5" width="23" height="13" rx="3" fill="none" stroke="currentColor" opacity=".35"/><rect x="3" y="3" width="18" height="8" rx="1.5"/><path d="M25 4v6" stroke="currentColor" stroke-width="2" opacity=".4"/></svg>
       </div>
-    </header>
+    </div>
 
-    <main class="px-5 min-[390px]:px-6">
-      <section id="reading-time" aria-labelledby="reading-heading" class="scroll-mt-6 rounded-[21px] bg-[#f7f7f7] px-4 pb-4 pt-4">
-        <div class="flex items-center justify-between gap-2">
-          <h2 id="reading-heading" class="text-[13px] font-medium leading-5 text-[#747472]">Reading time</h2>
-          <fieldset class="flex rounded-full bg-[#eae9e6] p-[3px] text-[11px] font-medium leading-5 text-[#737370]">
-            <legend class="sr-only">Reading period</legend>
-            <label class="cursor-pointer rounded-full px-3 py-[2px] has-[:checked]:bg-white has-[:checked]:text-black has-[:checked]:shadow-sm has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="period" value="day">Day</label>
-            <label class="cursor-pointer rounded-full px-3 py-[2px] has-[:checked]:bg-white has-[:checked]:text-black has-[:checked]:shadow-sm has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="period" value="week" checked>Week</label>
-            <label class="cursor-pointer rounded-full px-3 py-[2px] has-[:checked]:bg-white has-[:checked]:text-black has-[:checked]:shadow-sm has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="period" value="month">Month</label>
-          </fieldset>
+    <div id="home-page" class="flex flex-1 flex-col">
+      <header class="flex items-center justify-between gap-3 px-5 pb-3 pt-3 min-[390px]:px-6">
+        <h1 class="text-[24px] font-semibold leading-[27px] tracking-[-.9px]">Cari kos.<span class="block text-[#999999]">Rasa rumah.</span></h1>
+        <div class="flex shrink-0 items-center gap-1">
+          <button type="button" id="notifications-button" aria-label="Notifikasi" class="flex size-10 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"><svg class="size-[23px] fill-none stroke-current" stroke-width="1.6"><use href="#bell"/></svg></button>
+          <button type="button" id="profile-button" aria-label="Profil kamu" class="size-11 overflow-hidden rounded-full bg-[#e9e9e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"><img src="https://i.pravatar.cc/100?img=12" alt="Profil kamu" width="44" height="44" class="size-full object-cover"></button>
         </div>
-        <div class="mt-3 [[id=reading-time]:has([value=day]:checked)_&]:hidden [[id=reading-time]:has([value=month]:checked)_&]:hidden">
-          <p class="font-['Pixelify_Sans',monospace] text-[42px] font-medium leading-[48px] tracking-[-2px]">3h 83m</p>
-          <p class="mt-0.5 text-[11px] font-medium leading-4 text-[#a1a19e]">17–23 Nov · avg 25 min/day</p>
-          <div class="mt-5 grid h-[65px] grid-cols-7 items-end gap-5" role="img" aria-label="Weekly reading time: Tuesday 18, Wednesday 32, Thursday 12, Friday 26, Saturday 41, Sunday 37, today 9 minutes">
-            <div class="h-[18px] bg-[#afb1b9]"></div><div class="h-[32px] bg-[#afb1b9]"></div><div class="h-[12px] bg-[#afb1b9]"></div><div class="h-[26px] bg-[#afb1b9]"></div><div class="relative h-[42px] bg-[#ff3975]"><span class="absolute -top-6 left-1/2 -translate-x-1/2 rounded bg-white/80 px-1.5 py-0.5 text-[9px] leading-3 text-[#92928f]">41m</span></div><div class="h-[37px] bg-[#afb1b9]"></div><div class="h-[9px] bg-[#d4d5d9]"></div>
+      </header>
+
+      <main class="flex-1">
+        <section id="featured-section" aria-label="Kos pilihan" class="px-3 pt-[63px] min-[390px]:px-3">
+          <div id="card-deck" class="relative isolate aspect-[.842] w-full touch-pan-y" aria-roledescription="carousel" aria-label="Pilihan kos">
+            <!-- Cards are generated from the property data below. -->
           </div>
-          <div class="mt-2 grid grid-cols-7 text-center text-[9px] leading-4 text-[#9b9b98]"><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span><span class="font-semibold text-[#292929]">Today</span></div>
-        </div>
-        <div class="hidden min-h-[167px] pt-3 [[id=reading-time]:has([value=day]:checked)_&]:block">
-          <p class="font-['Pixelify_Sans',monospace] text-[42px] font-medium leading-[48px] tracking-[-2px]">0h 09m</p><p class="mt-0.5 text-[11px] leading-4 text-[#a1a19e]">Today · a little reading goes a long way</p>
-          <div class="mt-9 h-3 overflow-hidden rounded-full bg-[#e6e6e8]" role="meter" aria-label="Daily reading goal" aria-valuemin="0" aria-valuemax="25" aria-valuenow="9"><div class="h-full w-[36%] rounded-full bg-[#ff3975]"></div></div><p class="mt-2 text-[10px] leading-4 text-[#92928f]">9 of 25 minutes · 16 minutes to your goal</p>
-        </div>
-        <div class="hidden min-h-[167px] pt-3 [[id=reading-time]:has([value=month]:checked)_&]:block">
-          <p class="font-['Pixelify_Sans',monospace] text-[42px] font-medium leading-[48px] tracking-[-2px]">12h 24m</p><p class="mt-0.5 text-[11px] leading-4 text-[#a1a19e]">November · avg 32 min/day</p>
-          <div class="mt-6 grid h-14 grid-cols-4 items-end gap-5" role="img" aria-label="November reading activity by week"><div class="h-8 bg-[#afb1b9]"></div><div class="h-11 bg-[#afb1b9]"></div><div class="h-14 bg-[#ff3975]"></div><div class="h-5 bg-[#d4d5d9]"></div></div><div class="mt-1 grid grid-cols-4 text-center text-[9px] leading-4 text-[#92928f]"><span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span></div>
-        </div>
-      </section>
+          <div class="mt-2 flex items-center justify-between px-2 text-[10px] font-medium leading-4 text-[#999999]">
+            <p>Ketuk kartu untuk lihat kos berikutnya</p>
+            <div class="flex items-center gap-1.5" id="deck-dots" aria-label="Pilih kos"></div>
+          </div>
+          <p id="card-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+        </section>
 
-      <section id="library" aria-label="Your article library" class="scroll-mt-5 pt-[15px] [&:has([value=progress]:checked)_.article:not([data-progress])]:hidden [&:has([value=saved]:checked)_.article:not(:has(.save:checked))]:hidden [&:has([value=audio]:checked)_.article:not([data-audio])]:hidden">
-        <fieldset class="mb-[14px] flex gap-[6px] text-[11px] font-medium leading-5 min-[390px]:gap-2 min-[390px]:text-[12px]">
-          <legend class="sr-only">Filter articles</legend>
-          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="all" checked>All</label>
-          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="progress">In progress</label>
-          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="saved" id="filter-saved">Saved</label>
-          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="audio">Audio</label>
-        </fieldset>
+        <section aria-label="Jelajahi lokasi" class="px-5 pb-7 pt-5 min-[390px]:px-6"><button type="button" id="home-location-button" class="flex min-h-14 w-full items-center gap-3 rounded-[19px] bg-[#f5f5f5] px-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2"><svg class="size-[19px] shrink-0 fill-none stroke-current" stroke-width="1.5" aria-hidden="true"><use href="#pin"/></svg><span class="flex-1 text-[13px] leading-5 text-[#858585]">Mau ngekos di mana?</span><svg class="size-4 fill-none stroke-[#909090]" stroke-width="1.5" aria-hidden="true"><use href="#chevron"/></svg></button></section>
+        <section class="px-5 pb-7 min-[390px]:px-6" aria-labelledby="home-recommendation-heading"><div class="mb-4 flex items-center justify-between gap-3"><h2 id="home-recommendation-heading" class="text-[21px] font-semibold leading-7 tracking-[-.7px]">Pilihan kos</h2><a href="#search" class="min-h-10 content-center text-[12px] leading-5 text-[#858585]">Lihat semua</a></div><div id="home-recommendations" class="space-y-3"></div></section>
 
-        <div class="space-y-3">
-          <article data-progress class="article rounded-[21px] bg-[#f7f7f7] p-4">
-            <div class="flex items-center gap-2 text-[12px] leading-5"><img src="https://i.pravatar.cc/80?img=47" alt="" width="24" height="24" class="size-6 rounded-[7px] bg-[#e7d8ca] object-cover"><span class="font-semibold">Amy Prondon</span><span class="text-[#a1a19e]">Design</span></div>
-            <h2 class="mt-3 text-[19px] font-medium leading-[25px] tracking-[-0.5px]">Designing calm software in a world of endless notifications</h2>
-            <p class="mt-2 text-[12px] leading-5 text-[#a1a19e]">6 min read</p>
-            <div class="mt-3 flex items-center justify-between gap-3">
-              <a href="#calm-article" class="flex items-center gap-2 rounded-full bg-[#292a36] px-3.5 py-2 text-[12px] font-medium leading-5 text-white"><svg class="size-4 fill-none stroke-current" stroke-width="1.8"><use href="#arrow"/></svg>Continue <span class="font-normal text-[#b7b7bd]">4m left</span></a>
-              <label class="flex size-9 cursor-pointer items-center justify-center rounded-full text-[#777774] has-[:checked]:text-[#ff3975] has-[:checked]:[&_svg]:fill-[#ffdae5] has-[:focus-visible]:outline-2"><input type="checkbox" class="save sr-only" aria-label="Save Designing calm software"><svg class="size-5 fill-none stroke-current" stroke-width="1.6"><use href="#bookmark"/></svg></label>
-            </div>
-            <div id="calm-article" class="hidden target:block mt-3 scroll-mt-5 border-t border-[#e7e7e5] pt-2 text-[13px] leading-6 text-[#777774]">
-              <p class="text-[11px] leading-5 text-[#92928f]">A moment of quiet</p>
-              <p class="mt-3">Good software makes room for your attention. It knows when to help, when to wait, and when to get out of the way.</p><p class="mt-2">Start with one small change: make notifications intentional. Group the updates that can wait, and let people choose when to return. A calmer interface gives every meaningful action a little more space.</p>
-            </div>
-          </article>
+        <section aria-labelledby="home-guide-heading" class="mx-5 mb-7 rounded-[26px] bg-[#f5f5f5] p-5 min-[390px]:mx-6">
+          <span class="mb-4 flex size-10 items-center justify-center rounded-full bg-white/80 text-[#171717]"><svg class="size-5 fill-none stroke-current" stroke-width="1.5" aria-hidden="true"><use href="#leaf"/></svg></span>
+          <h2 id="home-guide-heading" class="max-w-[220px] text-[24px] font-medium leading-7 tracking-[-.8px]">Kamar baru.<br>Cerita baru.</h2>
+          <p class="mt-3 text-[14px] leading-6 text-[#858585]">Cari yang cocok, simpan yang kamu suka, lalu kenali tempatnya sebelum pindah.</p>
+          <button type="button" id="rental-guide-button" class="mt-4 min-h-11 rounded-full bg-white px-5 text-[13px] font-medium leading-5 text-[#171717] focus-visible:outline-2 focus-visible:outline-offset-2">Checklist sebelum ngekos</button>
+        </section>
+        <div class="px-6 pb-9 text-center"><svg class="mx-auto mb-2 size-5 fill-none stroke-[#999999]" stroke-width="1.2" aria-hidden="true"><use href="#spark"/></svg><p class="text-[12px] leading-5 text-[#858585]">Tempat pulang. Awal cerita.</p><p class="mt-1 text-[10px] leading-4 text-[#ababab]">Data & foto ilustrasi untuk demo Temu Kos.</p></div>
+      </main>
 
-          <article data-audio class="article rounded-[21px] bg-[#f7f7f7] p-4">
-            <div class="flex items-center gap-2 text-[12px] leading-5"><span class="flex size-6 items-center justify-center rounded-[7px] bg-[#e4e7df] text-[9px] font-semibold text-[#5d6e50]" aria-hidden="true">JL</span><span class="font-semibold">James Lee</span><span class="text-[#a1a19e]">Mindful living</span></div>
-            <h2 class="mt-3 text-[19px] font-medium leading-[25px] tracking-[-0.5px]">The quiet joy of doing one thing at a time</h2>
-            <p class="mt-2 flex items-center gap-2 text-[12px] leading-5 text-[#a1a19e]">8 min read <span aria-hidden="true">·</span><svg class="size-3.5 fill-none stroke-current" stroke-width="1.5"><use href="#headphones"/></svg> Audio available</p>
-            <div class="mt-3 flex items-center justify-between gap-3"><a href="#focus-article" class="rounded-full border border-[#dededc] px-3.5 py-2 text-[12px] font-medium leading-5">Start reading</a><label class="flex size-9 cursor-pointer items-center justify-center rounded-full text-[#777774] has-[:checked]:text-[#ff3975] has-[:checked]:[&_svg]:fill-[#ffdae5] has-[:focus-visible]:outline-2"><input type="checkbox" checked class="save sr-only" aria-label="Save The quiet joy of doing one thing"><svg class="size-5 fill-none stroke-current" stroke-width="1.6"><use href="#bookmark"/></svg></label></div>
-            <div id="focus-article" class="hidden target:block mt-3 scroll-mt-5 border-t border-[#e7e7e5] pt-2 text-[13px] leading-6 text-[#777774]"><p class="text-[11px] leading-5 text-[#92928f]">Make a little space</p><p class="mt-3">Open one book. Put your phone aside. Let the next few minutes belong to a single idea. Attention is a practice, and small moments are a lovely place to begin.</p><p class="mt-2 text-[11px] text-[#92928f]">Audio edition coming soon.</p></div>
-          </article>
 
-          <article class="article rounded-[21px] bg-[#f7f7f7] p-4">
-            <div class="flex items-center gap-2 text-[12px] leading-5"><span class="flex size-6 items-center justify-center rounded-[7px] bg-[#e8dfe9] text-[9px] font-semibold text-[#8b6d90]" aria-hidden="true">SK</span><span class="font-semibold">Sarah Kim</span><span class="text-[#a1a19e]">Creativity</span></div>
-            <h2 class="mt-3 text-[19px] font-medium leading-[25px] tracking-[-0.5px]">Leave a little room for the unexpected</h2>
-            <p class="mt-2 text-[12px] leading-5 text-[#a1a19e]">5 min read</p>
-            <div class="mt-3 flex items-center justify-between gap-3"><a href="#creative-article" class="rounded-full border border-[#dededc] px-3.5 py-2 text-[12px] font-medium leading-5">Start reading</a><label class="flex size-9 cursor-pointer items-center justify-center rounded-full text-[#777774] has-[:checked]:text-[#ff3975] has-[:checked]:[&_svg]:fill-[#ffdae5] has-[:focus-visible]:outline-2"><input type="checkbox" class="save sr-only" aria-label="Save Leave a little room"><svg class="size-5 fill-none stroke-current" stroke-width="1.6"><use href="#bookmark"/></svg></label></div>
-            <div id="creative-article" class="hidden target:block mt-3 scroll-mt-5 border-t border-[#e7e7e5] pt-2 text-[13px] leading-6 text-[#777774]"><p class="text-[11px] leading-5 text-[#92928f]">Follow your curiosity</p><p class="mt-3">Not every minute needs a plan. A walk without a destination, a page from an unfamiliar book, a question with no obvious answer: these are the spaces where fresh ideas find us.</p></div>
-          </article>
-        </div>
-      </section>
+    </div>
 
-      <aside id="daily-note" class="pb-8 pt-7 text-center"><span class="text-[19px] leading-6 text-[#a2a29d]" aria-hidden="true">✳</span><p class="mt-2 text-[12px] leading-5 text-[#8c8c88]">A little time, well read.</p><p class="mt-0.5 text-[10px] leading-4 text-[#b0b0ac]">You're right where you left off.</p></aside>
-    </main>
-    <nav aria-label="Main navigation" class="sticky bottom-0 z-10 flex items-center justify-around border-t border-[#efefed] bg-white/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
-      <a href="#library" aria-current="page" class="flex w-20 flex-col items-center gap-1 text-[10px] font-medium leading-4"><svg class="size-5 fill-none stroke-current" stroke-width="1.7"><use href="#book"/></svg>Articles</a>
-      <a href="#reading-time" class="flex w-20 flex-col items-center gap-1 text-[10px] font-medium leading-4 text-[#a1a19e]"><svg class="size-5 fill-none stroke-current" stroke-width="1.7"><use href="#chart"/></svg>Activity</a>
-      <a href="#daily-note" class="flex w-20 flex-col items-center gap-1 text-[10px] font-medium leading-4 text-[#a1a19e]"><svg class="size-5 fill-none stroke-current" stroke-width="1.7"><use href="#bookmark"/></svg>For you</a>
-    </nav>
+    <div id="search-page" class="hidden flex-1 flex-col">
+      <header class="flex items-center gap-3 px-5 pb-2 pt-3 min-[390px]:px-6"><div><h1 id="search-heading" tabindex="-1" class="text-[26px] font-semibold leading-8 tracking-[-.8px] outline-none">Cari kos</h1><p class="text-[12px] leading-5 text-[#858585]">Temukan tempat pulangmu di Bali.</p></div></header>
+      <main class="flex-1 pb-8">
+        <section aria-label="Pencarian kos Bali" class="px-5 pt-4 min-[390px]:px-6">
+          <div class="flex items-center gap-2"><div class="relative min-w-0 flex-1"><svg class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 fill-none stroke-[#858585]" stroke-width="1.6" aria-hidden="true"><use href="#search"/></svg><input id="kos-search" type="search" aria-label="Cari nama atau alamat kos" placeholder="Nama kos atau alamat…" autocomplete="off" class="min-h-13 w-full rounded-[18px] bg-[#f5f5f5] py-3 pl-11 pr-4 text-[14px] leading-6 outline-offset-2 focus:outline-[#171717]"></div><button id="open-filters" type="button" aria-label="Filter kos" class="relative flex size-13 shrink-0 items-center justify-center rounded-[18px] border border-[#e6e6e6] bg-white focus-visible:outline-2 focus-visible:outline-offset-2"><svg class="size-5 fill-none stroke-current" stroke-width="1.5" aria-hidden="true"><use href="#filter"/></svg><span id="filter-dot" class="absolute right-2.5 top-2.5 hidden size-1.5 rounded-full bg-black"></span></button></div>
+          <div class="mt-3 flex items-center justify-between gap-3 text-[11px] leading-5"><button type="button" id="view-locations" class="flex min-h-8 items-center gap-1 text-[#737373]"><svg class="size-3.5 fill-none stroke-current" stroke-width="1.5" aria-hidden="true"><use href="#pin"/></svg><span id="location-caption">Seluruh Bali</span><svg class="size-3 fill-none stroke-current" stroke-width="1.5" aria-hidden="true"><use href="#chevron"/></svg></button><span class="text-[#999999]">Kamar kosong, siap dilirik.</span></div>
+        </section>
+        <section aria-labelledby="recommended-heading" class="px-5 pb-7 min-[390px]:px-6">
+          <div class="mb-4 flex items-start justify-between gap-2 pt-5"><div class="min-w-0"><h2 id="recommended-heading" class="text-[21px] font-semibold leading-7 tracking-[-.7px]">Pilihan di Bali</h2><p id="recommendation-count" class="mt-1 text-[12px] leading-5 text-[#858585]" aria-live="polite" aria-atomic="true">Memuat pilihan kos…</p></div>
+            <div class="relative shrink-0"><select id="recommendation-filter" aria-label="Urutkan kos" class="min-h-11 max-w-[130px] appearance-none rounded-full bg-transparent py-2 pl-2 pr-5 text-[12px] leading-5 text-[#808080] focus-visible:outline-2"><option value="recommended">Rekomendasi</option><option value="price">Harga terendah</option><option value="rating">Rating tertinggi</option></select><svg class="pointer-events-none absolute right-0 top-1/2 size-3.5 -translate-y-1/2 fill-none stroke-[#808080]" stroke-width="1.5" aria-hidden="true"><use href="#chevron"/></svg></div>
+          </div>
+          <div id="active-filters" class="mb-4 hidden flex-wrap items-center gap-2"></div>
+          <div id="recommended-homes" class="space-y-3"></div>
+        </section>
+
+      </main>
+    </div>
+
+      <nav id="main-navigation" aria-label="Navigasi utama" class="sticky bottom-0 z-40 flex items-center justify-between border-t border-[#eeeeee] bg-white/95 px-5 min-[390px]:px-6 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
+        <a id="home-button" href="#home" aria-current="page" class="flex min-h-11 flex-col items-center gap-1 rounded text-[10px] font-medium leading-4 text-[#a1a1a1] aria-[current=page]:text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2"><svg class="size-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><use href="#spark"/></svg>Beranda</a>
+        <button type="button" id="search-button" class="flex min-h-11 flex-col items-center gap-1 rounded text-[10px] font-medium leading-4 text-[#a1a1a1] aria-[current=page]:text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2"><svg class="size-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><use href="#search"/></svg>Cari</button>
+        <button type="button" id="listings-button" class="flex min-h-11 flex-col items-center gap-1 rounded text-[10px] font-medium leading-4 text-[#a1a1a1] aria-[current=page]:text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2"><svg class="size-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><use href="#list"/></svg>Jelajah</button>
+        <button type="button" id="saved-button" class="flex min-h-11 flex-col items-center gap-1 rounded text-[10px] font-medium leading-4 text-[#a1a1a1] aria-[current=page]:text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2"><svg class="size-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><use href="#heart"/></svg>Favorit</button>
+        <button type="button" id="settings-button" class="flex min-h-11 flex-col items-center gap-1 rounded text-[10px] font-medium leading-4 text-[#a1a1a1] aria-[current=page]:text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2"><svg class="size-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><use href="#user"/></svg>Profil</button>
+      </nav>
+
+    <div id="detail-page" class="hidden flex-1 flex-col">
+      <header class="flex h-[71px] shrink-0 items-center justify-between px-5 pb-3 pt-1">
+        <a href="#home" aria-label="Kembali ke beranda" class="flex size-11 items-center justify-center rounded-full bg-[#fafafa] focus-visible:outline-2 focus-visible:outline-[#171717]"><svg class="size-5 fill-none stroke-current" stroke-width="1.5"><use href="#back"/></svg></a>
+        <h1 id="detail-heading" tabindex="-1" class="text-[17px] font-semibold leading-6 tracking-[-.3px] outline-none">Detail kos</h1>
+        <button type="button" id="detail-menu-button" aria-label="Info kos lainnya" class="flex size-9 items-center justify-center rounded-full"><svg class="h-5 w-1 fill-current" viewBox="0 0 4 20"><circle cx="2" cy="3" r="1.5"/><circle cx="2" cy="10" r="1.5"/><circle cx="2" cy="17" r="1.5"/></svg></button>
+      </header>
+
+      <main class="flex-1 px-3">
+        <section aria-label="Foto kamar kos" class="relative isolate aspect-[.826] overflow-hidden rounded-[29px] bg-[#e5e5e5]">
+          <img id="detail-image" src="https://images.rukita.co/buildings/building/68c15756-d41.jpg?tr=w-1200" alt="Ilustrasi kamar kos modern" width="800" height="968" class="absolute inset-0 -z-20 size-full object-cover">
+          <div class="absolute inset-0 -z-10 bg-linear-to-t from-[#171717]/85 via-black/0 to-black/0"></div>
+          <button type="button" id="detail-save" aria-label="Simpan kos" aria-pressed="false" class="absolute right-3.5 top-3.5 flex size-10 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-sm transition-colors aria-pressed:bg-white aria-pressed:text-[#171717] aria-pressed:[&_svg]:fill-[#171717] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><svg class="size-6 fill-none stroke-current" stroke-width="1.7"><use href="#heart"/></svg></button>
+          <div class="absolute inset-x-5 bottom-6 text-white"><h2 id="detail-name" class="max-w-[290px] text-[34px] font-semibold leading-[35px] tracking-[-1.1px]">Kos Teduh<br>Renon</h2><p id="detail-location" class="mt-2 text-[13px] leading-5 text-white/90">Renon, Denpasar</p></div>
+        </section>
+
+        <dl aria-label="Ringkasan kos" class="mx-1 grid grid-cols-3 gap-2 border-b border-[#ebebeb] py-5 text-center min-[390px]:py-6">
+          <div class="min-w-0"><dd class="flex h-10 items-baseline justify-center gap-1 text-[31px] font-medium leading-10 tracking-[-1px]"><span id="detail-area">16</span><span class="text-[12px] font-normal tracking-normal text-[#999999]">m²</span></dd><dt class="mt-1 text-[12px] leading-5">Luas kamar</dt></div>
+          <div class="min-w-0"><dd class="flex h-10 items-center justify-center text-[31px] font-medium leading-10 tracking-[-1px]"><span id="detail-density">04</span></dd><dt class="mt-1 text-[12px] leading-5">Kamar tersedia</dt></div>
+          <div class="min-w-0"><dd class="flex h-10 items-center justify-center"><span id="detail-count" role="img" aria-label="Kos campur" title="Kos campur" class="inline-flex items-center justify-center"><svg class="size-8 fill-none stroke-current" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#kos-campur"/></svg></span></dd><dt class="mt-1 text-[12px] leading-5">Tipe kos</dt></div>
+        </dl>
+        <div id="detail-content" class="px-2 pb-8 min-[390px]:px-3"></div>
+      </main>
+
+      <footer class="sticky bottom-0 z-40 flex items-center justify-between gap-3 bg-white/95 px-5 pb-[max(22px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-lg">
+        <div><p id="detail-price" class="whitespace-nowrap text-[22px] min-[390px]:text-[28px] font-bold leading-8 tracking-[-1px]">Rp1.200.000</p><p class="text-[12px] leading-4 text-[#999999]">per bulan</p></div>
+        <button type="button" id="book-button" class="min-h-14 min-w-0 max-w-[155px] flex-1 rounded-full bg-[#171717] px-3 text-[13px] min-[390px]:text-[15px] font-medium leading-6 text-white transition-colors hover:bg-[#333333] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]">Jadwalkan survei</button>
+      </footer>
+    </div>
   </div>
+
+  <!-- Native modal keeps focus inside the active task and supports Escape. -->
+  <dialog id="app-dialog" aria-labelledby="dialog-title" data-variant="default" class="group fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-[430px] translate-y-8 overflow-x-hidden overflow-y-auto rounded-t-[32px] border border-white/80 bg-[#fafafa] p-0 text-[#181818] opacity-0 shadow-[0_-12px_70px_#00000026] transition-[opacity,translate,overlay,display] transition-discrete duration-300 ease-out open:translate-y-0 open:opacity-100 starting:open:translate-y-8 starting:open:opacity-0 backdrop:bg-[#1a1a1a]/40 backdrop:backdrop-blur-[6px] motion-reduce:transition-none sm:bottom-6 sm:max-h-[85dvh] sm:w-[calc(100%-48px)] sm:rounded-[32px]">
+    <div class="mx-auto mb-5 mt-3 h-1 w-9 rounded-full bg-[#d9d9d9] group-data-[variant=gallery]:hidden" aria-hidden="true"></div>
+    <header class="relative flex items-start justify-between gap-4 px-6 pb-5 group-data-[variant=gallery]:absolute group-data-[variant=gallery]:inset-x-0 group-data-[variant=gallery]:top-0 group-data-[variant=gallery]:z-10 group-data-[variant=gallery]:p-4">
+      <div class="min-w-0 group-data-[variant=gallery]:sr-only"><p class="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase leading-4 tracking-[2px] text-[#909090]"><svg class="size-3.5 fill-none stroke-current" stroke-width="1.2" aria-hidden="true"><use href="#spark"/></svg> Temu Kos</p><h2 id="dialog-title" class="text-[26px] font-medium leading-[31px] tracking-[-.9px]"></h2></div>
+      <button type="button" id="close-dialog" aria-label="Tutup" class="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full border border-[#e9e9e9] bg-white/80 text-[#171717] backdrop-blur-md transition-colors hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"><svg class="size-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </header>
+    <div id="dialog-content" class="px-6 pb-[max(28px,env(safe-area-inset-bottom))] text-[14px] leading-6 text-[#858585] group-data-[variant=gallery]:p-0"></div>
+  </dialog>
+  <div id="toast" role="status" class="pointer-events-none fixed bottom-28 left-1/2 z-50 w-max max-w-[calc(100%-32px)] -translate-x-1/2 translate-y-3 rounded-full bg-[#262626] px-5 py-3 text-center text-[13px] leading-5 text-white opacity-0 shadow-lg transition-[opacity,transform] duration-200 data-[visible=true]:translate-y-0 data-[visible=true]:opacity-100 motion-reduce:transition-none"></div>
+
+  <script>
+    // Example kos listings; photos illustrate the room style, not actual inventory.
+    const homes = [
+      { id: 'teduh', name: 'Kos Teduh', cardTitle: 'Kos Teduh<br>Renon', detailTitle: 'Kos Teduh<br>Renon', location: 'Renon, Denpasar', city: 'Denpasar', price: 1200000, area: 16, density: '04', count: 'Campur', image: 'https://images.rukita.co/buildings/building/68c15756-d41.jpg?tr=w-1200', alt: 'Ilustrasi kamar kos modern dengan kasur single, meja kayu, dan jendela lebar', description: 'Ruang istirahat yang tenang setelah hari yang panjang. Kamar berperabot dengan kasur single, lemari, dan meja belajar bernuansa kayu muda. Cocok untuk mahasiswa atau pekerja yang ingin tinggal praktis di area Renon.' },
+      { id: 'ruang', name: 'Kos Ruang', cardTitle: 'Kos Ruang<br>Jimbaran', detailTitle: 'Kos Ruang<br>Jimbaran', location: 'Jimbaran, Badung', city: 'Badung', price: 1650000, area: 18, density: '02', count: 'Putri', image: 'https://images.rukita.co/buildings/building/Rukita-Hidup-Baru-Radio-Dalam_Januari2020_49_edited.jpg?tr=w-1200', alt: 'Ilustrasi kamar kos putih dengan kasur single, headboard abu-abu, dan meja belajar', description: 'Kamar berperabot sederhana dengan meja belajar, penyimpanan rapi, dan cahaya alami. Lingkungan Jimbaran menjadi pilihan untuk kamu yang mencari tempat pulang nyaman dengan kebutuhan harian di sekitar.' },
+      { id: 'sela', name: 'Kos Sela', cardTitle: 'Kos Sela<br>Sukawati', detailTitle: 'Kos Sela<br>Sukawati', location: 'Sukawati, Gianyar', city: 'Gianyar', price: 1350000, area: 15, density: '03', count: 'Putra', image: 'https://images.rukita.co/buildings/building/60827562-b14.jpg?tr=w-1200', alt: 'Ilustrasi kamar kos nyaman dengan kasur single dan meja kayu di dekat jendela', description: 'Tempat sederhana untuk istirahat, belajar, dan memulai hari. Kamar berperabot dengan nuansa putih dan abu-abu, ditambah akses ke dapur bersama untuk kebutuhan sehari-hari.' }
+    ];
+    const propertyDetails = {
+      teduh: { size: 16, utilities: 100000, deposit: 500000, agent: 'Kak Rani', initials: 'RA', role: 'Pengelola Kos Teduh', features: ['AC kamar', 'Wi-Fi bersama', 'KM dalam', 'Parkir motor'], nearby: [['Area kampus', '5 menit naik motor'], ['Warung & minimarket', '3 menit jalan'], ['Laundry', '4 menit jalan']], note: 'Dekat kebutuhan harian, dari tempat makan hingga laundry. Lebih banyak waktu untuk kuliah, kerja, dan istirahat.' },
+      ruang: { size: 18, utilities: 150000, deposit: 750000, agent: 'Kak Dita', initials: 'DI', role: 'Pengelola Kos Ruang', features: ['AC kamar', 'Wi-Fi bersama', 'KM dalam', 'Parkir motor'], nearby: [['Area kampus', '7 menit naik motor'], ['Minimarket', '4 menit jalan'], ['Tempat makan', '3 menit jalan']], note: 'Lingkungan yang nyaman untuk aktivitas harian, dengan pilihan tempat makan dan kebutuhan praktis di sekitar.' },
+      sela: { size: 15, utilities: 100000, deposit: 500000, agent: 'Mas Arif', initials: 'AR', role: 'Pengelola Kos Sela', features: ['AC kamar', 'Wi-Fi bersama', 'KM dalam', 'Parkir motor'], nearby: [['Area kampus', '6 menit naik motor'], ['Warung makan', '2 menit jalan'], ['Laundry', '3 menit jalan']], note: 'Suasana lingkungan kos yang akrab dengan keseharian mahasiswa. Makan, belanja kecil, dan laundry mudah dijangkau.' }
+    };
+    const baliRegions = ['Denpasar', 'Badung', 'Gianyar', 'Tabanan', 'Buleleng', 'Jembrana', 'Klungkung', 'Bangli', 'Karangasem'];
+    const facilityOptions = ['AC', 'Wi-Fi', 'KM dalam', 'Parkir motor'];
+    const roomData = {
+      teduh: [
+        { number: 'A1', price: 1200000, facilities: ['AC','Wi-Fi','KM dalam','Parkir motor'], activeOccupant: null },
+        { number: 'A2', price: 1400000, facilities: ['AC','Wi-Fi','KM dalam','Parkir motor'], activeOccupant: null },
+        { number: 'A3', price: 1000000, facilities: ['Wi-Fi','Parkir motor'], activeOccupant: null },
+        { number: 'A4', price: 1100000, facilities: ['Wi-Fi','KM dalam'], activeOccupant: null },
+        { number: 'A5', price: 900000, facilities: ['Wi-Fi'], activeOccupant: 'demo-penghuni-1' }
+      ],
+      ruang: [
+        { number: 'B1', price: 1650000, facilities: ['AC','Wi-Fi','KM dalam','Parkir motor'], activeOccupant: null },
+        { number: 'B2', price: 1800000, facilities: ['AC','Wi-Fi','KM dalam'], activeOccupant: null }
+      ],
+      sela: [
+        { number: 'C1', price: 1350000, facilities: ['AC','Wi-Fi','KM dalam','Parkir motor'], activeOccupant: null },
+        { number: 'C2', price: 1150000, facilities: ['Wi-Fi','KM dalam','Parkir motor'], activeOccupant: null },
+        { number: 'C3', price: 1250000, facilities: ['AC','Wi-Fi','Parkir motor'], activeOccupant: null }
+      ]
+    };
+    const reviewScores = { teduh: [5,4,5,4], ruang: [5,5,4,5,5], sela: [] };
+    homes.forEach(home => {
+      home.address = { teduh: 'Jl. Tukad Yeh Aya, Renon, Denpasar', ruang: 'Jl. Uluwatu, Jimbaran, Badung', sela: 'Jl. Raya Sukawati, Gianyar' }[home.id];
+      home.ownerVerified = true;
+    });
+    const emptyRooms = home => roomData[home.id].filter(room => !room.activeOccupant);
+    const ratingOf = home => { const scores = reviewScores[home.id]; return scores.length ? scores.reduce((total,score)=>total+score,0)/scores.length : null; };
+    const eligibleHomes = () => homes.filter(home => home.ownerVerified && emptyRooms(home).length > 0);
+    const searchState = { query: '', city: '', type: '', min: '', max: '', facilities: [] };
+    function matchingRooms(home) {
+      return emptyRooms(home).filter(room => (!searchState.min || room.price >= Number(searchState.min)) && (!searchState.max || room.price <= Number(searchState.max)) && searchState.facilities.every(facility => room.facilities.includes(facility)));
+    }
+    const galleryPhotos = [
+      { image: homes[0].image, label: 'Kamar utama' },
+      { image: homes[1].image, label: 'Sudut belajar' },
+      { image: homes[2].image, label: 'Sudut kamar' }
+    ];
+    const icon = (name, classes = 'size-5') => `<svg class="${classes} fill-none stroke-current" stroke-width="1.5" aria-hidden="true"><use href="#${name}"/></svg>`;
+    const sectionTitle = title => `<h3 class="text-[20px] font-semibold leading-7 tracking-[-.6px]">${title}</h3>`;
+    const deck = document.getElementById('card-deck');
+    const dots = document.getElementById('deck-dots');
+    const dialog = document.getElementById('app-dialog');
+    let order = eligibleHomes().map(home => home.id);
+    let busy = false;
+    let activeHome = homes[0];
+    let browsingRoute = '#home';
+    let toastTimer;
+    let saved;
+    try { const stored = JSON.parse(localStorage.getItem('temukos-saved') || '[]'); saved = new Set(Array.isArray(stored) ? stored.filter(id => homes.some(home => home.id === id)) : []); } catch { saved = new Set(); }
+    const currency = value => 'Rp ' + value.toLocaleString('id-ID');
+    const homeById = id => homes.find(home => home.id === id);
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function toast(message) {
+      const element = document.getElementById('toast');
+      element.textContent = message;
+      element.dataset.visible = 'true';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { element.dataset.visible = 'false'; }, 2600);
+    }
+
+    function syncSaved() {
+      document.querySelectorAll('[data-save]').forEach(button => {
+        const selected = saved.has(button.dataset.save);
+        button.setAttribute('aria-pressed', String(selected));
+        button.setAttribute('aria-label', (selected ? 'Hapus simpanan ' : 'Simpan ') + homeById(button.dataset.save).name);
+      });
+      const button = document.getElementById('detail-save');
+      button.setAttribute('aria-pressed', String(saved.has(activeHome.id)));
+      button.setAttribute('aria-label', (saved.has(activeHome.id) ? 'Hapus simpanan ' : 'Simpan ') + activeHome.name);
+    }
+
+    function toggleSaved(id) {
+      saved.has(id) ? saved.delete(id) : saved.add(id);
+      try { localStorage.setItem('temukos-saved', JSON.stringify([...saved])); } catch { /* Saving still works in the current session. */ }
+      syncSaved();
+      toast(saved.has(id) ? 'Kos ditambahkan ke simpanan' : 'Kos dihapus dari simpanan');
+    }
+
+    function renderDeck() {
+      deck.innerHTML = eligibleHomes().map(home => `
+        <article data-home="${home.id}" data-position="${order.indexOf(home.id)}" class="absolute inset-0 origin-top overflow-hidden rounded-[30px] bg-[#e3e3e3] shadow-[0_22px_28px_-20px_#00000026] transform-gpu [backface-visibility:hidden] will-change-[transform,translate,scale,rotate,opacity] transition-[transform,translate,scale,rotate,opacity] duration-[560ms] ease-[cubic-bezier(.22,1,.36,1)] data-[position=0]:z-30 data-[position=0]:translate-y-0 data-[position=0]:scale-100 data-[position=1]:z-20 data-[position=1]:-translate-y-[18px] data-[position=1]:scale-[.94] data-[position=2]:z-10 data-[position=2]:-translate-y-[34px] data-[position=2]:scale-[.88] data-[leaving=true]:-translate-x-[115%] data-[leaving=true]:-rotate-6 data-[leaving=true]:opacity-0 data-[resetting=true]:transition-none data-[resetting=true]:opacity-0 motion-reduce:transition-none">
+          <img src="${home.image}" alt="${home.alt}" width="800" height="950" draggable="false" class="pointer-events-none absolute inset-0 size-full object-cover">
+          <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-[#171717]/90 via-black/0 to-black/0"></div>
+          <button type="button" data-next="${home.id}" aria-label="${home.name}. Lihat kos berikutnya" class="absolute inset-0 rounded-[30px] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"></button>
+          <button type="button" data-save="${home.id}" aria-pressed="false" aria-label="Simpan ${home.name}" class="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full border border-white/20 bg-white/20 text-white transition-colors aria-pressed:bg-white aria-pressed:text-[#171717] aria-pressed:[&_svg]:fill-[#171717] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><svg class="size-6 fill-none stroke-current" stroke-width="1.7"><use href="#heart"/></svg></button>
+          <div class="pointer-events-none absolute inset-x-5 bottom-6 text-white"><p class="mb-2 flex items-center gap-1.5 text-[11px] leading-5 text-white/90">${ratingOf(home) === null ? 'Belum ada ulasan' : icon('star','size-3 fill-current') + ratingOf(home).toLocaleString('id-ID',{maximumFractionDigits:1})} <span class="text-white/60">·</span> ${emptyRooms(home).length} kamar kosong</p><h2 class="pr-5 text-[29px] font-semibold leading-[31px] tracking-[-.9px]">${home.cardTitle}</h2><div class="mt-2 flex items-end justify-between gap-2"><p class="text-[16px] font-medium leading-6">${currency(home.price)}<span class="text-[9px] font-normal text-white/85">/bulan</span></p><a href="#detail/${home.id}" aria-label="Lihat detail ${home.name}" class="pointer-events-auto flex size-9 items-center justify-center rounded-full border border-white/35 bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><svg class="size-[19px] fill-none stroke-current" stroke-width="1.5"><use href="#arrow"/></svg></a></div></div>
+        </article>`).join('');
+      syncDeck();
+      syncSaved();
+    }
+
+    function syncDeck() {
+      order.forEach((id, position) => {
+        const card = deck.querySelector(`[data-home="${id}"]`);
+        card.dataset.position = position;
+        card.inert = position !== 0;
+        card.setAttribute('aria-hidden', String(position !== 0));
+      });
+      // Keep the indicators in a stable order and preserve their keyboard focus.
+      if (!dots.children.length) dots.innerHTML = eligibleHomes().map(home => `<button type="button" data-choose="${home.id}" aria-label="Tampilkan ${home.name}" aria-pressed="false" class="flex size-5 items-center justify-center rounded-full aria-pressed:[&>span]:w-3 aria-pressed:[&>span]:bg-[#171717] focus-visible:outline-2 focus-visible:outline-[#171717]"><span class="h-1 w-1 rounded-full bg-[#d9d9d9] transition-[width,background-color] duration-300 motion-reduce:transition-none"></span></button>`).join('');
+      dots.querySelectorAll('[data-choose]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choose === order[0])));
+      document.getElementById('card-announcement').textContent = `${homeById(order[0]).name}, ${currency(homeById(order[0]).price)} per bulan. ${homes.findIndex(home => home.id === order[0]) + 1} dari ${homes.length}.`;
+    }
+
+    const nextPaint = () => new Promise(resolve => requestAnimationFrame(resolve));
+    function cardTransitionFinished(card) {
+      if (reduceMotion()) return Promise.resolve();
+      return new Promise(resolve => {
+        let fallback;
+        const finish = event => {
+          if (event && (event.target !== card || event.propertyName !== 'opacity')) return;
+          card.removeEventListener('transitionend', finish);
+          clearTimeout(fallback);
+          resolve();
+        };
+        card.addEventListener('transitionend', finish);
+        fallback = setTimeout(finish, 750);
+      });
+    }
+
+    async function nextCard(targetId) {
+      if (busy || (targetId && targetId === order[0])) return;
+      busy = true;
+      deck.setAttribute('aria-busy', 'true');
+      const previous = deck.querySelector(`[data-home="${order[0]}"]`);
+      const moveFocus = previous.contains(document.activeElement);
+      const nextOrder = targetId ? [targetId, ...order.filter(id => id !== targetId)] : [...order.slice(1), order[0]];
+      try {
+        // Decode the incoming photograph before moving it into the foreground.
+        const image = deck.querySelector(`[data-home="${nextOrder[0]}"] img`);
+        if (image.decode) await image.decode().catch(() => {});
+        const finished = cardTransitionFinished(previous);
+        previous.dataset.leaving = 'true';
+        previous.inert = true;
+        nextOrder.forEach((id, position) => {
+          if (id !== order[0]) deck.querySelector(`[data-home="${id}"]`).dataset.position = position;
+        });
+        await finished;
+        // Recycle while invisible, then paint its rear position before fading it in.
+        // This avoids a visible return flight and runtime-generated transition overrides.
+        previous.dataset.resetting = 'true';
+        order = nextOrder;
+        syncDeck();
+        previous.removeAttribute('data-leaving');
+        await nextPaint();
+        await nextPaint();
+        previous.removeAttribute('data-resetting');
+        if (moveFocus) deck.querySelector(`[data-home="${order[0]}"] [data-next]`).focus({ preventScroll: true });
+      } finally {
+        busy = false;
+        deck.removeAttribute('aria-busy');
+      }
+    }
+
+    function showDialog(title, content, variant = 'default') {
+      dialog.dataset.variant = variant;
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-content').innerHTML = content;
+      if (!dialog.open) dialog.showModal();
+      else document.getElementById('close-dialog').focus();
+    }
+
+    function recommendedCard(home, matchedRooms = emptyRooms(home)) {
+      if (!Array.isArray(matchedRooms)) matchedRooms = emptyRooms(home);
+      const info = propertyDetails[home.id];
+      const cheapestRoom = matchedRooms.reduce((cheapest,room)=>room.price < cheapest.price ? room : cheapest);
+      const price = cheapestRoom.price;
+      const rating = ratingOf(home);
+      const reviewCount = reviewScores[home.id].length;
+      return `<article class="overflow-hidden rounded-[24px] border border-[#ebebeb] bg-[#fafafa]">
+        <div class="relative"><a href="#detail/${home.id}" aria-label="Jelajahi ${home.name}" class="block"><img src="${home.image}" alt="${home.alt}" loading="lazy" width="700" height="440" class="aspect-[1.7] w-full object-cover"></a><button type="button" data-save="${home.id}" aria-label="Simpan ${home.name}" aria-pressed="false" class="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full bg-white/90 text-[#171717] backdrop-blur-sm aria-pressed:[&_svg]:fill-[#171717] focus-visible:outline-2 focus-visible:outline-offset-2">${icon('heart')}</button><span class="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-[11px] font-medium leading-4 text-[#262626]">${rating === null ? 'Belum ada ulasan' : icon('star','size-3 fill-current') + rating.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' <span class="font-normal text-[#858585]">(' + reviewCount + ')</span>'}</span><span class="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium leading-4 text-[#171717] backdrop-blur-sm">${home.count}</span></div>
+        <a href="#detail/${home.id}" class="block p-4"><p class="mb-1 flex items-center gap-1 text-[11px] leading-4 text-[#858585]">${icon('pin', 'size-3')} ${home.location}</p><h3 class="text-[17px] font-semibold leading-6 tracking-[-.4px]">${home.name}</h3><div class="mt-3 flex flex-wrap items-center justify-between gap-2"><p class="text-[18px] font-semibold leading-6 tracking-[-.5px]">${currency(price)}<span class="text-[11px] font-normal tracking-normal text-[#858585]"> / bulan</span></p><span class="text-[11px] leading-5 text-[#858585]">${info.size} m² · ${cheapestRoom.facilities.includes('KM dalam') ? 'KM dalam' : 'KM luar'}</span></div></a>
+      </article>`;
+    }
+
+    function renderRecommendations() {
+      const query = searchState.query.trim().toLocaleLowerCase('id-ID');
+      let results = eligibleHomes().filter(home => (!query || (home.name + ' ' + home.address).toLocaleLowerCase('id-ID').includes(query)) && (!searchState.city || home.city === searchState.city) && (!searchState.type || home.count === searchState.type) && matchingRooms(home).length > 0);
+      const sort = document.getElementById('recommendation-filter').value;
+      if (sort === 'price') results.sort((a,b)=>Math.min(...matchingRooms(a).map(room=>room.price))-Math.min(...matchingRooms(b).map(room=>room.price)));
+      if (sort === 'rating') results.sort((a,b)=>(ratingOf(b) ?? -1)-(ratingOf(a) ?? -1));
+      document.getElementById('recommended-homes').innerHTML = results.length ? results.map(home=>recommendedCard(home, matchingRooms(home))).join('') : `<div class="rounded-[26px] bg-[#f5f5f5] px-5 py-9 text-center"><span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-white text-[#858585]">${icon('search')}</span><h3 class="text-[18px] font-medium leading-6">Belum ketemu yang pas</h3><p class="mt-2 text-[13px] leading-6 text-[#858585]">Coba wilayah lain, longgarkan budget, atau kurangi fasilitas pilihanmu.</p><button type="button" data-reset-search class="mt-5 min-h-11 rounded-full bg-[#171717] px-5 text-[13px] text-white">Reset pencarian</button></div>`;
+      document.getElementById('recommendation-count').textContent = `${results.length} kos · ${results.reduce((total,home)=>total+matchingRooms(home).length,0)} kamar kosong`;
+      document.getElementById('location-caption').textContent = searchState.city || 'Seluruh Bali';
+      const labels = [searchState.city, searchState.type, searchState.min ? 'Min. ' + currency(Number(searchState.min)) : '', searchState.max ? 'Maks. ' + currency(Number(searchState.max)) : '', ...searchState.facilities].filter(Boolean);
+      const active = document.getElementById('active-filters');
+      active.innerHTML = labels.map(label=>`<span class="rounded-full bg-[#f5f5f5] px-3 py-1.5 text-[11px] leading-4">${label}</span>`).join('') + (labels.length || query ? '<button type="button" data-reset-search class="min-h-8 px-1 text-[11px] text-[#858585] underline underline-offset-4">Reset</button>' : '');
+      active.classList.toggle('hidden', !labels.length && !query);
+      active.classList.toggle('flex', Boolean(labels.length || query));
+      document.getElementById('filter-dot').classList.toggle('hidden', !labels.length);
+      document.getElementById('recommended-heading').textContent = labels.length || query ? 'Hasil pencarian' : 'Pilihan di Bali';
+      syncSaved();
+    }
+
+    function resetSearch() {
+      Object.assign(searchState, {query:'', city:'', type:'', min:'', max:'', facilities:[]});
+      document.getElementById('kos-search').value = '';
+      renderRecommendations();
+    }
+
+    function openFilters(locationOnly = false) {
+      showDialog(locationOnly ? 'Mau ngekos di mana?' : 'Cari yang paling pas', `<form id="kos-filter-form" class="space-y-5"><p class="text-[13px] leading-6">Pilih kebutuhanmu. Kita carikan kamar kosong yang sesuai.</p><label class="block text-[13px] font-medium text-[#262626]">Wilayah Bali<div class="relative mt-2"><select name="city" class="min-h-12 w-full appearance-none rounded-[16px] border border-[#e6e6e6] bg-white px-4 pr-9 text-[14px]"><option value="">Seluruh Bali</option>${baliRegions.map(city=>`<option ${searchState.city===city?'selected':''}>${city}</option>`).join('')}</select><span class="pointer-events-none absolute right-3 top-4">${icon('chevron','size-4')}</span></div></label><fieldset><legend class="mb-2 text-[13px] font-medium text-[#262626]">Tipe kos</legend><div class="flex flex-wrap gap-2">${['','Putra','Putri','Campur'].map(type=>`<label class="cursor-pointer rounded-full border border-[#e2e2e2] px-3.5 py-2 text-[12px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input type="radio" name="type" value="${type}" ${searchState.type===type?'checked':''} class="sr-only">${type||'Semua'}</label>`).join('')}</div></fieldset><fieldset><legend class="mb-2 text-[13px] font-medium text-[#262626]">Budget per bulan</legend><div class="grid grid-cols-2 gap-3"><label class="text-[11px]">Minimum<input type="number" name="min" aria-label="Harga minimum" min="0" step="1" value="${searchState.min}" placeholder="Rp 0" class="mt-1 min-h-12 w-full min-w-0 rounded-[16px] border border-[#e6e6e6] bg-white px-3 text-[13px] text-black"></label><label class="text-[11px]">Maksimum<input type="number" name="max" aria-label="Harga maksimum" min="0" step="1" value="${searchState.max}" placeholder="Tanpa batas" class="mt-1 min-h-12 w-full min-w-0 rounded-[16px] border border-[#e6e6e6] bg-white px-3 text-[13px] text-black"></label></div><p id="filter-error" role="alert" class="mt-2 hidden text-[12px] leading-5 text-[#262626]"></p></fieldset><fieldset><legend class="mb-2 text-[13px] font-medium text-[#262626]">Fasilitas kamar</legend><div class="grid grid-cols-2 gap-2">${facilityOptions.map(facility=>`<label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-[16px] bg-white px-3 text-[12px]"><input type="checkbox" name="facility" value="${facility}" ${searchState.facilities.includes(facility)?'checked':''} class="size-4 accent-black">${facility}</label>`).join('')}</div></fieldset><div class="sticky bottom-0 flex gap-3 bg-[#fafafa] pt-3"><button type="button" id="reset-filter-form" class="min-h-12 rounded-full border border-[#dedede] px-5 text-[13px] text-black">Reset</button><button type="submit" class="min-h-12 flex-1 rounded-full bg-black px-4 text-[13px] font-medium text-white">Tampilkan kos</button></div></form>`);
+      const form = document.getElementById('kos-filter-form');
+      document.getElementById('reset-filter-form').addEventListener('click', ()=>{
+        form.elements.city.value=''; form.elements.type.value=''; form.elements.min.value=''; form.elements.max.value='';
+        form.querySelectorAll('[name=facility]').forEach(input=>input.checked=false);
+        document.getElementById('filter-error').classList.add('hidden');
+      });
+      form.addEventListener('submit', event=>{
+        event.preventDefault(); const data = new FormData(form);
+        const min=data.get('min'), max=data.get('max');
+        if (min && max && Number(min)>Number(max)) { const error=document.getElementById('filter-error'); error.textContent='Harga minimum tidak boleh melebihi harga maksimum.'; error.classList.remove('hidden'); form.elements.min.focus(); return; }
+        Object.assign(searchState,{city:data.get('city'),type:data.get('type'),min,max,facilities:data.getAll('facility')});
+        dialog.close(); renderRecommendations();
+        document.getElementById('recommended-heading').scrollIntoView({behavior:reduceMotion()?'instant':'smooth',block:'start'});
+      });
+    }
+
+    function renderDetail(home) {
+      const info = propertyDetails[home.id];
+      document.getElementById('detail-content').innerHTML = `
+        <section class="border-b border-[#ebebeb] py-6" aria-label="Tentang kos">
+          <div class="mb-4 flex flex-wrap gap-2"><span class="rounded-full bg-[#f5f5f5] px-3 py-1.5 text-[11px] font-medium leading-4 text-[#171717]">Kamar pribadi</span><span class="rounded-full bg-[#f7f7f7] px-3 py-1.5 text-[11px] leading-4 text-[#858585]">Sewa bulanan</span></div>
+          ${sectionTitle('Kenalan dengan kos ini')}
+          <p id="detail-description" class="mt-3 text-[14px] leading-6 text-[#858585]">${home.description}</p>
+          <dl class="mt-5 grid grid-cols-3 divide-x divide-[#e5e5e5] rounded-[20px] bg-[#f5f5f5] py-4">${[['bed', '1 orang', 'Kapasitas'], ['bath', 'Dalam', 'Kamar mandi'], ['list', info.size + ' m²', 'Luas kamar']].map(([glyph,value,label])=>`<div class="text-center"><span class="mb-2 flex justify-center text-[#858585]">${icon(glyph)}</span><dd class="text-[16px] font-semibold leading-6">${value}</dd><dt class="text-[10px] leading-4 text-[#858585]">${label}</dt></div>`).join('')}</dl>
+        </section>
+        <section class="border-b border-[#ebebeb] py-6" aria-label="Fasilitas kos">${sectionTitle('Biar ngekos makin nyaman')}<p class="mt-1 text-[13px] leading-6 text-[#858585]">Fasilitas untuk hari-hari yang lebih praktis.</p><div class="mt-4 grid grid-cols-2 gap-2">${info.features.map((feature,i)=>`<div class="flex min-h-[70px] items-center gap-2.5 rounded-[18px] bg-[#f5f5f5] px-3 text-[#171717]">${icon(['sun','wifi','bath','car'][i], 'size-[21px] shrink-0')}<span class="text-[12px] leading-5 text-[#737373]">${feature}</span></div>`).join('')}</div></section>
+        <section class="border-b border-[#ebebeb] py-6" aria-label="Galeri foto"><div class="flex items-center justify-between gap-3">${sectionTitle('Lihat sudut kamarnya')}<span class="text-[11px] leading-5 text-[#858585]">3 foto</span></div><div class="mt-4 grid grid-cols-3 gap-2">${galleryPhotos.map((photo,i)=>`<button type="button" data-gallery="${i}" aria-label="Buka foto: ${photo.label}" class="overflow-hidden rounded-[17px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"><img src="${photo.image}" alt="${photo.label}" loading="lazy" width="180" height="220" class="aspect-[.85] w-full object-cover"></button>`).join('')}</div><p class="mt-2 text-[10px] leading-4 text-[#a3a3a3]">Foto ilustrasi kamar; bukan foto unit yang ditawarkan.</p></section>
+        <section class="border-b border-[#ebebeb] py-6" aria-label="Lingkungan sekitar">${sectionTitle('Di sekitar kos')}<p class="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-[#858585]">${icon('pin','size-4')} ${home.location}</p><div class="mt-4 flex items-center gap-4 rounded-[22px] bg-[#f5f5f5] p-4"><span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#171717]">${icon('leaf','size-7')}</span><p class="text-[13px] leading-6 text-[#858585]">${info.note}</p></div><ul class="mt-4 divide-y divide-[#f0f0f0]">${info.nearby.map(([place,time])=>`<li class="flex items-center justify-between gap-3 py-3 text-[13px] leading-5"><span>${place}</span><span class="text-[12px] text-[#858585]">${time}</span></li>`).join('')}</ul><p class="mt-1 text-[10px] leading-4 text-[#a3a3a3]">Lokasi dan jarak di atas merupakan contoh untuk demo.</p></section>
+        <section class="border-b border-[#ebebeb] py-6" aria-label="Biaya kos">${sectionTitle('Hitung biaya ngekosmu')}<dl class="mt-4 space-y-3 text-[13px] leading-5"><div class="flex justify-between gap-3"><dt class="text-[#858585]">Sewa per bulan</dt><dd>${currency(home.price)}</dd></div><div class="flex justify-between gap-3"><dt class="text-[#858585]">Estimasi listrik</dt><dd>${currency(info.utilities)}</dd></div><div class="flex justify-between gap-3 border-t border-[#ebebeb] pt-3 text-[15px] font-semibold"><dt>Estimasi total bulanan</dt><dd class="text-[#171717]">${currency(home.price+info.utilities)}</dd></div></dl><p class="mt-4 rounded-2xl bg-[#f5f5f5] px-4 py-3 text-[12px] leading-5 text-[#858585]">Deposit yang dapat dikembalikan: <span class="font-medium text-[#171717]">${currency(info.deposit)}</span>. Dibayar sekali sebelum masuk.</p><p class="mt-2 text-[10px] leading-4 text-[#a3a3a3]">Contoh biaya. Konfirmasi tagihan dan deposit dengan pengelola.</p></section>
+        <section class="border-b border-[#ebebeb] py-6" aria-label="Pengelola kos">${sectionTitle('Tanya langsung pengelolanya')}<div class="mt-4 flex items-center gap-3 rounded-[22px] bg-[#f5f5f5] p-4"><span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#e8e8e8] text-[15px] font-medium text-[#171717]" aria-hidden="true">${info.initials}</span><div class="min-w-0 flex-1"><h4 class="text-[15px] font-semibold leading-6">${info.agent}</h4><p class="text-[11px] leading-5 text-[#858585]">${info.role}</p></div><button type="button" data-advisor class="min-h-11 rounded-full bg-white px-3 text-[12px] font-medium text-[#171717] focus-visible:outline-2">Tanya</button></div></section>
+        <section class="border-b border-[#ebebeb] py-6" aria-label="Ketentuan kos">${sectionTitle('Sebelum kamu pindah')}<div class="mt-3 divide-y divide-[#ebebeb]">${[
+          ['Minimal sewa berapa lama?', 'Contoh kos ini menggunakan minimal sewa 1 bulan. Perpanjangan, ketersediaan kamar, dan tanggal masuk perlu dikonfirmasi ke pengelola.'],
+          ['Apa saja yang sudah termasuk?', 'Sewa mencakup kamar berperabot dan Wi-Fi bersama. Estimasi listrik ditampilkan terpisah. Tanyakan rincian air, parkir, dan layanan tambahan saat survei.'],
+          ['Boleh membawa hewan peliharaan?', 'Aturan hewan peliharaan mengikuti kebijakan pengelola. Konfirmasikan jenis hewan dan kebutuhannya sebelum memutuskan sewa.'],
+          ['Bagaimana cara survei kos?', 'Pilih Jadwalkan survei dan masukkan tanggal yang kamu inginkan. Formulir ini masih demo dan tidak mengirim permintaan ke pengelola.']
+        ].map(([question,answer])=>`<details class="group py-3"><summary class="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-medium leading-5 [&::-webkit-details-marker]:hidden">${question}<span class="shrink-0 text-[#858585] transition-transform group-open:rotate-180 motion-reduce:transition-none">${icon('chevron','size-4')}</span></summary><p class="pb-1 pt-2 text-[13px] leading-6 text-[#858585]">${answer}</p></details>`).join('')}</div></section>
+        <section class="pt-6" aria-label="Kos serupa">${sectionTitle('Kos lain yang bisa kamu lirik')}<p class="mb-4 mt-1 text-[13px] leading-6 text-[#858585]">Siapa tahu, yang ini juga cocok.</p><div class="space-y-3">${homes.filter(other=>other.id!==home.id).map(recommendedCard).join('')}</div></section>`;
+      syncSaved();
+    }
+
+    function route() {
+      const match = location.hash.match(/^#detail\/([a-z-]+)$/);
+      const home = match && homeById(match[1]);
+      const isDetail = Boolean(home);
+      const isSearch = !isDetail && location.hash === '#search';
+      if (!isDetail) browsingRoute = isSearch ? '#search' : '#home';
+      document.getElementById('home-page').classList.toggle('hidden', isDetail || isSearch);
+      document.getElementById('search-page').classList.toggle('hidden', !isSearch);
+      document.getElementById('search-page').classList.toggle('flex', isSearch);
+      document.getElementById('main-navigation').classList.toggle('hidden', isDetail);
+      for (const [id, active] of [['home-button', !isDetail && !isSearch], ['search-button', isSearch]]) {
+        const control = document.getElementById(id);
+        if (active) control.setAttribute('aria-current', 'page');
+        else control.removeAttribute('aria-current');
+      }
+      document.getElementById('detail-page').classList.toggle('hidden', !isDetail);
+      document.getElementById('detail-page').classList.toggle('flex', isDetail);
+      if (dialog.open) dialog.close();
+      if (home) {
+        activeHome = home;
+        const backLink = document.querySelector('#detail-page header a');
+        backLink.href = browsingRoute;
+        backLink.setAttribute('aria-label', browsingRoute === '#search' ? 'Kembali ke pencarian' : 'Kembali ke beranda');
+        const image = document.getElementById('detail-image');
+        image.src = home.detailImage || home.image;
+        image.alt = home.detailAlt || home.alt;
+        document.getElementById('detail-name').innerHTML = home.detailTitle;
+        for (const key of ['location', 'area', 'density']) document.getElementById('detail-' + key).textContent = home[key];
+        const kosType = document.getElementById('detail-count');
+        const typeIcon = { Putra: 'kos-putra', Putri: 'kos-putri', Campur: 'kos-campur' }[home.count] || 'kos-campur';
+        kosType.innerHTML = `<svg class="size-8 fill-none stroke-current" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#${typeIcon}"/></svg>`;
+        kosType.setAttribute('aria-label', 'Kos ' + home.count.toLowerCase());
+        kosType.title = 'Kos ' + home.count.toLowerCase();
+        document.getElementById('detail-price').textContent = currency(home.price);
+        renderDetail(home);
+        document.title = home.name + ' — Temu Kos';
+        syncSaved();
+        document.getElementById('detail-heading').focus({ preventScroll: true });
+      } else {
+        document.title = isSearch ? 'Cari Kos di Bali — Temu Kos' : 'Temu Kos — Temukan kosmu';
+        if (isSearch) document.getElementById('search-heading').focus({ preventScroll: true });
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    deck.addEventListener('click', event => {
+      if (suppressSwipeClick) { suppressSwipeClick = false; return; }
+      const save = event.target.closest('[data-save]');
+      if (save) { toggleSaved(save.dataset.save); return; }
+      if (event.target.closest('[data-next]')) nextCard();
+    });
+    dots.addEventListener('click', event => { const button = event.target.closest('[data-choose]'); if (button) nextCard(button.dataset.choose); });
+    let pointerStart;
+    let suppressSwipeClick = false;
+    deck.addEventListener('pointerdown', event => { if (event.target.closest('[data-next]')) pointerStart = { x: event.clientX, y: event.clientY }; });
+    deck.addEventListener('pointerup', event => {
+      if (!pointerStart) return;
+      const dx = event.clientX - pointerStart.x;
+      const dy = event.clientY - pointerStart.y;
+      pointerStart = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { event.preventDefault(); suppressSwipeClick = true; nextCard(); setTimeout(() => { suppressSwipeClick = false; }, 350); }
+    });
+    deck.addEventListener('pointercancel', () => { pointerStart = null; });
+    deck.addEventListener('pointerleave', () => { pointerStart = null; });
+    document.getElementById('detail-save').addEventListener('click', () => toggleSaved(activeHome.id));
+    document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
+    window.addEventListener('hashchange', route);
+
+    const listingRow = home => `<a href="#detail/${home.id}" class="flex items-center gap-3 rounded-2xl bg-[#f7f7f7] p-3 text-[#181818]"><img src="${home.image}" alt="" width="56" height="60" class="h-[60px] w-14 rounded-xl object-cover"><span class="min-w-0 flex-1"><span class="block text-[14px] font-semibold leading-5">${home.name}</span><span class="block text-[12px] leading-5 text-[#858585]">${home.city} · ${currency(home.price)}/bln</span></span><svg class="size-4 shrink-0 fill-none stroke-current" stroke-width="1.5"><use href="#arrow"/></svg></a>`;
+    document.getElementById('notifications-button').addEventListener('click', () => showDialog('Belum ada kabar baru', '<div class="mb-3 flex size-12 items-center justify-center rounded-full bg-[#e9e9e9] text-[#171717]"><svg class="size-6 fill-none stroke-current" stroke-width="1.7"><use href="#check"/></svg></div><p>Notifikasi survei dan kabar kos akan muncul di sini. Sambil menunggu, yuk cari kamar yang cocok.</p>'));
+    document.getElementById('profile-button').addEventListener('click', () => showDialog('Ruangmu', `<p class="mb-4">Kumpulan kos yang ingin kamu lihat lagi.</p><h3 class="mb-3 font-semibold text-[#181818]">Kos tersimpan</h3><div class="space-y-2">${homes.filter(home => saved.has(home.id)).map(listingRow).join('') || '<p>Belum ada kos tersimpan. Ketuk ikon hati pada kos yang kamu suka.</p>'}</div>`));
+    document.getElementById('search-button').addEventListener('click', () => {
+      if (location.hash !== '#search') location.hash = 'search';
+      else document.getElementById('kos-search').focus();
+    });
+    document.getElementById('listings-button').addEventListener('click', () => {
+      if (location.hash !== '#home') location.hash = 'home';
+      requestAnimationFrame(() => document.getElementById('home-recommendation-heading').scrollIntoView({ behavior: reduceMotion() ? 'instant' : 'smooth', block: 'start' }));
+    });
+    document.getElementById('saved-button').addEventListener('click', () => {
+      const favorites = homes.filter(home => saved.has(home.id));
+      showDialog('Kos yang kamu suka', favorites.length
+        ? `<p class="mb-5 text-[14px] leading-6">${favorites.length} kos tersimpan, siap kamu lihat lagi.</p><div class="space-y-2">${favorites.map(listingRow).join('')}</div>`
+        : `<div class="rounded-[24px] bg-[#f5f5f5] px-5 py-7 text-center"><span class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-white text-[#737373]">${icon('heart','size-6')}</span><h3 class="text-[18px] font-medium leading-6 tracking-[-.4px] text-[#181818]">Simpan dulu, pilih nanti</h3><p class="mx-auto mt-2 max-w-[230px] text-[13px] leading-6">Ketuk ikon hati pada kartu kos. Pilihanmu akan tersimpan di sini untuk dilihat lagi.</p><button type="button" id="browse-saved-homes" class="mt-5 min-h-11 rounded-full bg-[#171717] px-5 text-[13px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]">Jelajahi kos</button></div>`);
+      document.getElementById('browse-saved-homes')?.addEventListener('click', () => {
+        dialog.close();
+        location.hash = 'search';
+      });
+    });
+    document.getElementById('settings-button').addEventListener('click', () => showDialog('Pengaturan akun', '<p>Temu Kos adalah demo pencarian kos. Kos favoritmu disimpan di browser ini.</p><p class="mt-3">Animasi mengikuti preferensi gerakan pada perangkatmu.</p><button type="button" id="clear-saved" class="mt-5 rounded-full border border-[#e2e2e2] px-4 py-2 text-[13px] text-[#171717]">Hapus semua simpanan</button>'));
+    document.getElementById('dialog-content').addEventListener('click', event => {
+      if (event.target.closest('#clear-saved')) { saved.clear(); try { localStorage.removeItem('temukos-saved'); } catch {} syncSaved(); dialog.close(); toast('Simpanan kos telah dihapus'); }
+    });
+    function showHomeLocations() {
+      showDialog('Mau tinggal di kota mana?', `<p class="mb-5 max-w-[260px] text-[14px] leading-6 text-[#858585]">Mulai dari kotanya, lalu cari kamar yang paling pas buatmu.</p><div class="space-y-2">${eligibleHomes().map(home=>`<button type="button" data-select-city="${home.id}" class="flex min-h-[84px] w-full items-center gap-4 rounded-[22px] border border-[#e9e9e9] bg-white p-3 text-left transition-colors hover:bg-[#f5f5f5]"><img src="${home.image}" alt="" width="60" height="60" class="size-[60px] rounded-[16px] object-cover"><span class="flex-1"><span class="block text-[16px] font-medium leading-6 text-[#262626]">${home.city}</span><span class="block text-[12px] leading-5 text-[#909090]">Mulai ${currency(home.price)} / bulan</span></span>${icon('chevron','size-4 -rotate-90 text-[#909090]')}</button>`).join('')}</div><p class="mt-5 text-center text-[11px] leading-5 text-[#999999]">Tiga kota, banyak cerita baru.</p>`);
+    }
+    document.getElementById('home-location-button').addEventListener('click', showHomeLocations);
+    function showLocations() { openFilters(true); }
+    let galleryIndex = 0;
+    function galleryContent() {
+      const photo = galleryPhotos[galleryIndex];
+      return `<div class="relative"><img src="${photo.image}" alt="${photo.label}" draggable="false" width="800" height="920" class="touch-pan-y aspect-[1.03] max-h-[52dvh] w-full object-cover min-[390px]:aspect-[.95]"><div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-[#1f1f1f]/30 to-transparent"></div><span class="absolute left-5 top-5 rounded-full border border-white/25 bg-[#262626]/35 px-3 py-1 text-[11px] font-medium leading-5 text-white backdrop-blur-md">${String(galleryIndex+1).padStart(2,'0')} / ${String(galleryPhotos.length).padStart(2,'0')}</span></div>
+      <div class="px-6 pb-[max(28px,env(safe-area-inset-bottom))] pt-5"><p class="text-[10px] font-medium uppercase leading-4 tracking-[1.8px] text-[#909090]">SUDUT KAMAR</p><div class="mt-1.5 flex items-center justify-between gap-3"><h3 class="text-[26px] font-medium leading-8 tracking-[-.8px] text-[#262626]">${photo.label}</h3><div class="flex shrink-0 gap-2"><button type="button" data-gallery-step="-1" aria-label="Foto sebelumnya" class="flex size-10 items-center justify-center rounded-full border border-[#e2e2e2] bg-white text-[#171717]">${icon('back','size-4')}</button><button type="button" data-gallery-step="1" aria-label="Foto berikutnya" class="flex size-10 items-center justify-center rounded-full bg-[#171717] text-white">${icon('arrow','size-4')}</button></div></div><p class="mt-1 text-[12px] leading-5 text-[#909090]">${activeHome.name}</p><div class="mt-5 flex gap-2">${galleryPhotos.map((item,i)=>`<button type="button" data-gallery-select="${i}" aria-label="Tampilkan ${item.label}" aria-pressed="${i===galleryIndex}" class="overflow-hidden rounded-[13px] border-2 border-transparent p-0.5 aria-pressed:border-[#737373]"><img src="${item.image}" alt="" width="60" height="48" class="h-12 w-[60px] rounded-[9px] object-cover"></button>`).join('')}</div><p class="mt-4 text-[10px] leading-4 text-[#a3a3a3]">Foto ilustrasi kamar kos · Sumber di catatan aset</p></div>`;
+    }
+    function openGallery(index) {
+      galleryIndex = index;
+      showDialog('Galeri kos', galleryContent(), 'gallery');
+    }
+    document.getElementById('view-locations').addEventListener('click', showLocations);
+    document.getElementById('location-list')?.addEventListener('click', event => { const city = event.target.closest('[data-city]'); if (city) { nextCard(homes.find(home => home.city === city.dataset.city).id); deck.scrollIntoView({ behavior: reduceMotion() ? 'instant' : 'smooth', block: 'center' }); } });
+    document.getElementById('dialog-content').addEventListener('click', event => { const button = event.target.closest('[data-select-city]'); if (button) { dialog.close(); nextCard(button.dataset.selectCity); } });
+    document.getElementById('detail-menu-button').addEventListener('click', () => showDialog('Tentang kos', `<p class="mb-3 font-semibold text-[#181818]">${activeHome.name}</p><p>${activeHome.location}</p><p class="mt-3">${activeHome.description}</p><p class="mt-4 text-[12px]">Referensi kos: ${activeHome.id.toUpperCase()}</p>`));
+    document.getElementById('book-button').addEventListener('click', () => {
+      showDialog('Yuk, lihat kosnya langsung', `<p class="mb-4">Rencanakan survei ke <strong class="font-semibold text-[#171717]">${activeHome.name}</strong>.</p><form id="booking-form" class="space-y-3"><label class="block text-[12px] font-medium text-[#181818]">Nama kamu<input name="name" required maxlength="80" autocomplete="name" class="mt-1 block min-h-11 w-full rounded-xl border border-[#e2e2e2] px-3 text-[14px] outline-offset-2 focus:outline-[#171717]"></label><label class="block text-[12px] font-medium text-[#181818]">Alamat email<input name="email" type="email" required autocomplete="email" class="mt-1 block min-h-11 w-full rounded-xl border border-[#e2e2e2] px-3 text-[14px] outline-offset-2 focus:outline-[#171717]"></label><label class="block text-[12px] font-medium text-[#181818]">Tanggal survei<input name="date" type="date" required id="viewing-date" class="mt-1 block min-h-11 w-full rounded-xl border border-[#e2e2e2] px-3 text-[14px] outline-offset-2 focus:outline-[#171717]"></label><p class="text-[11px] leading-4">Ini hanya preview. Data tidak dikirim dan jadwal survei belum dibuat.</p><button type="submit" class="min-h-12 w-full rounded-full bg-[#171717] px-4 text-[14px] font-medium text-white">Lihat ringkasan survei</button></form>`);
+      const date = new Date();
+      document.getElementById('viewing-date').min = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+      document.getElementById('booking-form').addEventListener('submit', event => { event.preventDefault(); const dateValue = new FormData(event.currentTarget).get('date'); showDialog('Rencana surveimu', `<div class="mb-4 flex size-12 items-center justify-center rounded-full bg-[#e9e9e9] text-[#171717]"><svg class="size-6 fill-none stroke-current" stroke-width="1.8"><use href="#check"/></svg></div><p class="font-semibold text-[#181818]">${activeHome.name}</p><p class="mt-2">Tanggal pilihan: ${dateValue}</p><p class="mt-4">Ini ringkasan demo. Belum ada permintaan yang dikirim atau jadwal yang dikonfirmasi.</p>`); });
+    });
+    function changeGallery(index, focusSelector) {
+      galleryIndex = (index + galleryPhotos.length) % galleryPhotos.length;
+      document.getElementById('dialog-content').innerHTML = galleryContent();
+      document.querySelector(focusSelector || '#close-dialog')?.focus({ preventScroll: true });
+    }
+    document.getElementById('dialog-content').addEventListener('click', event => {
+      const step = event.target.closest('[data-gallery-step]');
+      const select = event.target.closest('[data-gallery-select]');
+      if (step) changeGallery(galleryIndex + Number(step.dataset.galleryStep), `[data-gallery-step="${step.dataset.galleryStep}"]`);
+      if (select) changeGallery(Number(select.dataset.gallerySelect), `[data-gallery-select="${select.dataset.gallerySelect}"]`);
+    });
+    dialog.addEventListener('keydown', event => {
+      if (dialog.dataset.variant !== 'gallery') return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); changeGallery(galleryIndex + (event.key === 'ArrowRight' ? 1 : -1)); }
+    });
+    let galleryStart;
+    dialog.addEventListener('pointerdown', event => { if (dialog.dataset.variant === 'gallery' && event.target.tagName === 'IMG') galleryStart = event.clientX; });
+    dialog.addEventListener('pointerup', event => { if (galleryStart === undefined) return; const distance = event.clientX - galleryStart; galleryStart = undefined; if (Math.abs(distance)>45) changeGallery(galleryIndex + (distance<0 ? 1 : -1)); });
+    dialog.addEventListener('pointercancel', () => { galleryStart = undefined; });
+    document.getElementById('recommendation-filter').addEventListener('change', renderRecommendations);
+    document.getElementById('kos-search').addEventListener('input', event=>{ searchState.query=event.target.value; renderRecommendations(); });
+    document.getElementById('open-filters').addEventListener('click', ()=>openFilters());
+    document.getElementById('search-page').addEventListener('click', event=>{if(event.target.closest('[data-reset-search]')) resetSearch();});
+    document.getElementById('home-recommendations').addEventListener('click', event => { const button = event.target.closest('[data-save]'); if (button) toggleSaved(button.dataset.save); });
+    document.getElementById('recommended-homes').addEventListener('click', event => { const button = event.target.closest('[data-save]'); if (button) toggleSaved(button.dataset.save); });
+    document.getElementById('detail-content').addEventListener('click', event => {
+      const save = event.target.closest('[data-save]');
+      if (save) { toggleSaved(save.dataset.save); return; }
+      const gallery = event.target.closest('[data-gallery]');
+      if (gallery) openGallery(Number(gallery.dataset.gallery));
+      if (event.target.closest('[data-advisor]')) {
+        const advisor = propertyDetails[activeHome.id];
+        showDialog(`Tanya ${advisor.agent}`, `<p class="mb-4">Mau tanya apa tentang ${activeHome.name}?</p><div class="space-y-2">${['Jadwalkan survei', 'Aturan hewan peliharaan', 'Sewa dan tanggal masuk'].map(topic=>`<button type="button" data-question="${topic}" class="block min-h-12 w-full rounded-2xl bg-[#f5f5f5] px-4 text-left text-[13px] text-[#171717]">${topic}</button>`).join('')}</div><p class="mt-4 text-[11px] leading-5">Lihat informasi contoh dari pengelola kos.</p>`);
+      }
+    });
+    document.getElementById('dialog-content').addEventListener('click', event => {
+      const question = event.target.closest('[data-question]');
+      if (!question) return;
+      const topic = question.dataset.question;
+      if (topic === 'Jadwalkan survei') { dialog.close(); document.getElementById('book-button').click(); }
+      else showDialog(topic, `<p>${topic === 'Aturan hewan peliharaan' ? 'Sampaikan jenis dan ukuran hewan saat survei. Izin membawa hewan mengikuti aturan pengelola kos.' : 'Contoh minimal sewa adalah 1 bulan. Deposit ada di rincian biaya. Konfirmasikan tanggal masuk dan ketentuan akhir saat survei.'}</p><button type="button" data-question="Jadwalkan survei" class="mt-5 min-h-11 rounded-full bg-[#171717] px-5 text-[13px] text-white">Rencanakan survei</button>`);
+    });
+    document.getElementById('rental-guide-button').addEventListener('click', () => showDialog('Biar pindahan lebih tenang', '<p class="mb-4">Checklist kecil sebelum menemukan tempat pulang baru.</p><div class="space-y-3">' + ['Tentukan budget bulanan, termasuk listrik dan biaya tambahan.', 'Simpan dua atau tiga kos yang paling kamu suka.', 'Cek kamar, fasilitas, tipe penghuni, dan aturan kos.', 'Jadwalkan survei dan catat hal yang ingin ditanyakan.', 'Pastikan kondisi kamar dan kesepakatan sebelum membayar.'].map(text=>`<label class="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#f5f5f5] p-3 text-[13px] leading-6 text-[#737373]"><input type="checkbox" class="mt-1.5 size-4 shrink-0 accent-[#171717]">${text}</label>`).join('') + '</div>'));
+    homes.forEach(home=>{
+      home.price = Math.min(...emptyRooms(home).map(room=>room.price));
+      home.density = String(emptyRooms(home).length).padStart(2,'0');
+    });
+    renderDeck();
+    document.getElementById('home-recommendations').innerHTML = eligibleHomes().map(home => recommendedCard(home)).join('');
+    renderRecommendations();
+    route();
+  </script>
 </body>
 </html>
