@@ -49,7 +49,7 @@ class _TemuKosAppState extends State<TemuKosApp> {
     return AppScope(
       state: widget.state,
       child: MaterialApp(
-        title: 'Temu Kos',
+        title: 'Koswata',
         debugShowCheckedModeBanner: false,
         navigatorKey: rootNavigatorKey,
         scaffoldMessengerKey: rootMessengerKey,

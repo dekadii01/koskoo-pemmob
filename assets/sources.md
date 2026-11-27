@@ -1,4 +1,4 @@
-# Sumber foto aktif Temu Kos
+# Sumber foto aktif Koswata
 
 Arah visual: kos modern kelas menengah yang rapi dan nyaman. Kamar ringkas, kasur single, meja belajar, furnitur kayu muda, dan cahaya alami. Foto berwarna alami dengan dominasi putih dan abu-abu agar serasi dengan UI monokrom.
 

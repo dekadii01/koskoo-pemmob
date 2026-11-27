@@ -1,5 +1,5 @@
 name: temu_kos
-description: "Temu Kos — pencarian dan pencatatan kos Bali (Flutter native, SQLite lokal)."
+description: "Koswata — pencarian dan pencatatan kos Bali (Flutter native, SQLite lokal)."
 publish_to: 'none'
 version: 0.1.0+1
 

@@ -1,4 +1,4 @@
-# Temu Kos — Design Style & Design System
+# Koswata — Design Style & Design System
 
 Diperbarui: 27 November 2026 (revisi padding horizontal aplikasi Flutter).
 
@@ -17,7 +17,7 @@ Dokumen ini menggantikan dokumentasi Articles serta seluruh catatan iterasi sebe
 - Status dibedakan melalui teks, ikon, garis, dan isi permukaan; tidak bergantung pada warna.
 - Bahasa antarmuka Indonesia, dengan nada hangat seperti “Tempat pulang. Awal cerita.” Form dan konfirmasi memakai kalimat langsung.
 
-Hijau dan pink bukan aksen aktif. Tipografi pixel dan komponen statistik membaca dari referensi Articles tidak menjadi bagian sistem Temu Kos.
+Hijau dan pink bukan aksen aktif. Tipografi pixel dan komponen statistik membaca dari referensi Articles tidak menjadi bagian sistem Koswata.
 
 ## 2. Fondasi layout
 
@@ -195,7 +195,7 @@ Komponen bersama adalah native `<dialog id="app-dialog">` dengan `showDialog(tit
 - Mobile: menempel di bawah, lebar penuh hingga maksimum 430 px, sudut atas 32 px, tinggi maksimum 90dvh.
 - Mulai `sm`: berjarak 24 px dari bawah, lebar `calc(100% - 48px)` hingga maksimum shell, semua sudut 32 px, tinggi maksimum 85dvh.
 - Backdrop gelap 40% dengan blur 6 px.
-- Handle dekoratif di atas, label kecil Temu Kos, judul 26 px, dan tombol tutup 40 px.
+- Handle dekoratif di atas, label kecil KOSWATA, judul 26 px, dan tombol tutup 40 px.
 - Padding isi 20 px; padding bawah minimum 28 px atau safe area.
 - Detail, filter, konfirmasi, lokasi, dan moderasi memakai komponen yang sama.
 - Varian galeri menghilangkan handle, menampilkan foto tanpa padding, dan menempatkan tombol tutup di atas foto.

@@ -89,7 +89,7 @@ class AppSheet extends StatelessWidget {
                         Row(children: [
                           const AppIcon('spark', size: 14, color: Color(0xFF909090), strokeWidth: 1.2),
                           const SizedBox(width: 6),
-                          Text('TEMU KOS',
+                          Text('KOSWATA',
                               style: T.s(10, weight: T.w500, color: const Color(0xFF909090), spacing: 2, height: 16)),
                         ]),
                         const SizedBox(height: 8),

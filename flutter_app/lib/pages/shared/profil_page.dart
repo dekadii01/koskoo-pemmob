@@ -151,7 +151,7 @@ class ProfilPage extends StatelessWidget {
           onPressed: () => _confirmLogout(context),
         ),
         const SizedBox(height: 16),
-        Text('Temu Kos · Versi 0.1\nData tersimpan lokal di perangkat ini.',
+        Text('Koswata · Versi 0.1\nData tersimpan lokal di perangkat ini.',
             textAlign: TextAlign.center, style: T.s(10, color: AppColors.faint, height: 20)),
       ];
 
@@ -163,7 +163,7 @@ class ProfilPage extends StatelessWidget {
             const SizedBox(height: 12),
             _linkRow('chat', 'Bantuan singkat', () => _help(context)),
             const Divider(color: AppColors.soft2),
-            _linkRow('spark', 'Tentang Temu Kos', () => _about(context)),
+            _linkRow('spark', 'Tentang Koswata', () => _about(context)),
           ]),
         ),
       ];
@@ -200,11 +200,11 @@ class ProfilPage extends StatelessWidget {
 
   void _about(BuildContext context) => showAppSheet<void>(
         context,
-        title: 'Tentang Temu Kos',
+        title: 'Tentang Koswata',
         builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Tempat pulang, awal cerita.', style: T.s(14, color: Colors.black, height: 24)),
           const SizedBox(height: 12),
-          const Text('Temu Kos membantu pencari menemukan kos di Bali dan membantu pemilik mencatat kamar, penghuni, serta pembayaran sewa dalam satu database lokal.'),
+          const Text('Koswata membantu pencari menemukan kos di Bali dan membantu pemilik mencatat kamar, penghuni, serta pembayaran sewa dalam satu database lokal.'),
           const SizedBox(height: 16),
           Text('Data tersimpan di perangkat ini (SQLite). Peta dan WhatsApp memerlukan koneksi internet.',
               style: T.s(12, color: AppColors.inkMuted, height: 24)),
@@ -427,7 +427,7 @@ class OwnerStatusCard extends StatelessWidget {
       Verification.rejected => (
           'bell',
           'Pengajuan pemilik ditolak',
-          'Kamu tetap dapat mengelola data kos, tetapi kos belum tampil di pencarian. Hubungi admin Temu Kos untuk peninjauan ulang.',
+          'Kamu tetap dapat mengelola data kos, tetapi kos belum tampil di pencarian. Hubungi admin Koswata untuk peninjauan ulang.',
         ),
       _ => (
           'bell',

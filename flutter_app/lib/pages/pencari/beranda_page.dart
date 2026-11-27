@@ -297,7 +297,7 @@ class _BerandaPageState extends State<BerandaPage> {
                 const SizedBox(height: 8),
                 Text('Tempat pulang. Awal cerita.', style: T.s(12, color: AppColors.inkMuted, height: 20)),
                 const SizedBox(height: 4),
-                Text('Data & foto ilustrasi untuk demo Temu Kos.', style: T.s(10, color: const Color(0xFFABABAB), height: 16)),
+                Text('Data & foto ilustrasi untuk demo Koswata.', style: T.s(10, color: const Color(0xFFABABAB), height: 16)),
               ]),
             ),
           ),

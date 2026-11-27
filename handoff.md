@@ -1,4 +1,4 @@
-# Handoff — Konversi Temu Kos ke Flutter
+# Handoff — Konversi Koswata (dahulu Temu Kos) ke Flutter
 
 Snapshot serah terima: **27 November 2026**.
 
@@ -209,6 +209,8 @@ Proyek dibuat di `flutter_app/` (Flutter 3.47.2 stable, Dart 3.13.2; `flutter cr
 - **Animasi stack Beranda ngebug**: kartu di `Stack` sebelumnya tanpa key sehingga state animasi tertukar saat urutan berubah → tiap kartu diberi `ValueKey(kosId)` + `RepaintBoundary`; rebuild data (mis. setelah favorit) tidak lagi membatalkan transisi yang sedang berjalan.
 - **Padding kiri-kanan terlalu besar** (keputusan desain baru dari pengguna, menggantikan 20/24 px di design.md): `gutter()` konten menjadi 16 px untuk semua lebar; bottom bar pemilik/admin 8 px (`navGutter()`), bar pencari tetap 0 px; header/footer Detail Kos 16 px; isi bottom sheet 20 px. Stack Beranda dan hero Detail tetap 12 px. design.md sudah diperbarui dengan nilai ini; index.html tetap 20/24 px.
 - **Animasi stack Beranda patah-patah & hanya ke kiri**: `card_deck.dart` ditulis ulang. Kartu depan kini mengikuti jari secara langsung (`AnimationController.unbounded`), keluar ke kiri atau kanan sesuai arah geseran, geseran pendek kembali dengan pegas, kartu belakang maju bertahap; frame animasi hanya mengubah transform (instance kartu tidak dibangun ulang). design.md bagian 9 diperbarui.
+- **Nama aplikasi diganti menjadi Koswata** (permintaan pengguna): label Android, judul MaterialApp, splash, label sheet, profil, pesan error, README. Identitas teknis sengaja tidak diubah agar data/instalasi lama tetap jalan: nama paket Dart `temu_kos`, `applicationId` `com.temukos.temu_kos`, file DB `temu_kos.db`, email demo `@temukos.id`. Nama admin seed "Admin Koswata" hanya berlaku untuk database baru. prd.md, design.md, CLAUDE.md, dan assets/sources.md sudah memakai nama Koswata; hanya index.html yang masih memakai nama Temu Kos.
+- **Splash beranimasi** (permintaan pengguna, menggantikan aturan "tanpa timer dekoratif"): intro ±1,6 detik — lingkaran hitam muncul dengan pantulan, garis rumah digambar, huruf "Koswata" naik bertahap, tagline muncul — berjalan paralel dengan inisialisasi DB; setelah keduanya selesai, konten membesar sedikit sambil memudar (520 ms) lalu halaman berikutnya fade-in. Reduced motion melewati animasi; error tetap menampilkan Coba lagi; indikator tipis muncul bila inisialisasi > 2,2 detik.
 - Status: diperbaiki di kode, **belum diverifikasi ulang** di HP.
 
 ### Langkah berikutnya

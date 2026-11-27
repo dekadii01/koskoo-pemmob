@@ -5,7 +5,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kos_image.dart';
 
-/// Kerangka bersama Login & Registrasi: label Temu Kos, kartu foto kos
+/// Kerangka bersama Login & Registrasi: label Koswata, kartu foto kos
 /// (mengikuti stack Beranda), judul dua baris hitam/abu seperti header
 /// Beranda, lalu form.
 class AuthLayout extends StatelessWidget {
@@ -44,7 +44,7 @@ class AuthLayout extends StatelessWidget {
                   ],
                   const AppIcon('spark', size: 14, color: Color(0xFF909090), strokeWidth: 1.2),
                   const SizedBox(width: 6),
-                  Text('TEMU KOS', style: T.s(10, weight: T.w500, color: const Color(0xFF909090), spacing: 2)),
+                  Text('KOSWATA', style: T.s(10, weight: T.w500, color: const Color(0xFF909090), spacing: 2)),
                 ],
               ),
               if (showPhoto) ...[

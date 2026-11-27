@@ -81,7 +81,7 @@ class UserDao {
     }
     final user = AppUser.fromMap(row);
     if (!user.isActive) {
-      throw const DataException('Akun ini sedang dinonaktifkan. Hubungi admin Temu Kos.');
+      throw const DataException('Akun ini sedang dinonaktifkan. Hubungi admin Koswata.');
     }
     return user;
   }

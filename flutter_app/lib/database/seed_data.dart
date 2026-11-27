@@ -41,7 +41,7 @@ class SeedData {
     }
 
     // ------------------------------------------------------------- Users
-    await user('Admin Temu Kos', 'admin@temukos.id', 'admin', dibuat: daysAgo(200));
+    await user('Admin Koswata', 'admin@temukos.id', 'admin', dibuat: daysAgo(200));
     final rani = await user('Rani Ayu', 'rani@temukos.id', 'pemilik',
         verifikasi: 'approved', diverifikasi: daysAgo(150), dibuat: daysAgo(160));
     final arif = await user('Arif Wibowo', 'arif@temukos.id', 'pemilik',

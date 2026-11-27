@@ -1,6 +1,8 @@
-# Panduan Claude Code — Temu Kos
+# Panduan Claude Code — Koswata
 
 ## Tujuan pekerjaan
+
+Nama produk: **Koswata** (sebelumnya Temu Kos). Identitas teknis tetap memakai nama lama agar instalasi/data tidak terputus: paket Dart `temu_kos`, `applicationId` `com.temukos.temu_kos`, file DB `temu_kos.db`, email demo `@temukos.id`. Prototipe `index.html` masih menampilkan nama Temu Kos dan tidak diubah.
 
 Konversi prototipe HTML yang sudah disetujui menjadi aplikasi **Flutter native Android** dan implementasikan seluruh fungsi pada PRD dengan database SQLite lokal. Pertahankan desain, aset kos, hierarki konten, dan interaksi yang sudah disetujui. Login, Registrasi, dan Splash Screen dikerjakan sebagai satu alur auth.
 
@@ -87,7 +89,7 @@ Pengguna meminta **tidak melakukan pengecekan otomatis** dan ingin mereview send
 ## Auth dan Splash
 
 - Splash, Login, Registrasi merupakan bagian yang belum memiliki UI HTML dan dibuat dalam satu alur yang konsisten.
-- Splash menginisialisasi DB/seed dan memeriksa sesi; tampilkan error/retry jika gagal, tanpa timer dekoratif wajib.
+- Splash menginisialisasi DB/seed dan memeriksa sesi; tampilkan error/retry jika gagal. Animasi pembuka logo Koswata (±1,6 detik) disetujui pengguna; jalankan paralel dengan inisialisasi dan lewati saat reduced motion.
 - Registrasi hanya pencari/pemilik; Super Admin dari seed. Terapkan hash + salt sesuai PRD dan UNIQUE email ternormalisasi.
 - Login menampilkan/sembunyikan password, validasi, feedback error, link registrasi, dan Jelajahi kos dulu.
 - Route setelah login mengikuti role. Status pemilik pending/rejected ditampilkan terpisah dari status aktif akun.

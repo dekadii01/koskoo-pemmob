@@ -42,7 +42,7 @@ class AppState extends ChangeNotifier {
       await SessionStore.clear();
       _notice = user == null
           ? 'Akun pada sesi sebelumnya sudah tidak tersedia. Silakan masuk kembali.'
-          : 'Akunmu sedang dinonaktifkan. Hubungi admin Temu Kos.';
+          : 'Akunmu sedang dinonaktifkan. Hubungi admin Koswata.';
       return;
     }
     _user = user;
@@ -89,7 +89,7 @@ class AppState extends ChangeNotifier {
       await signOut(
         notice: fresh == null
             ? 'Akunmu sudah tidak tersedia. Silakan masuk dengan akun lain.'
-            : 'Akunmu sedang dinonaktifkan. Hubungi admin Temu Kos.',
+            : 'Akunmu sedang dinonaktifkan. Hubungi admin Koswata.',
       );
       return;
     }

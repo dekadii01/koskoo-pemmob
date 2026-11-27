@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Nama aplikasi** | Temu Kos |
+| **Nama aplikasi** | Koswata (sebelumnya Temu Kos; diganti 27 November 2026) |
 | **Jenis** | Proyek UAS, aplikasi mobile |
 | **Platform** | Android (dijalankan langsung di HP) |
 | **Stack** | Flutter stable, Dart, sqflite; gunakan SDK yang tersedia dan catat versi aktual di README |
@@ -14,7 +14,7 @@
 
 ## 1. Ringkasan
 
-Temu Kos adalah aplikasi mobile yang menggabungkan dua hal dalam satu database lokal:
+Koswata adalah aplikasi mobile yang menggabungkan dua hal dalam satu database lokal:
 
 1. **Sistem pencatatan kos** untuk pemilik: kamar, penghuni, dan pembayaran sewa bulanan.
 2. **Platform pencarian kos khusus wilayah Bali** untuk pencari kos, yang membaca ketersediaan kamar langsung dari data pencatatan tersebut, sehingga pemilik tidak perlu input dua kali.
@@ -22,6 +22,8 @@ Temu Kos adalah aplikasi mobile yang menggabungkan dua hal dalam satu database l
 Aplikasi memiliki tiga role (Pemilik, Pencari/Penghuni, Super Admin) dan berjalan sepenuhnya secara lokal di satu perangkat. Tidak ada server, sinkronisasi antar-perangkat, maupun pembayaran online.
 
 ### 1.1 Acuan implementasi dan status proyek
+
+- Nama produk: **Koswata**. Identitas teknis tetap memakai nama lama agar instalasi/data tidak terputus: paket Dart `temu_kos`, `applicationId` `com.temukos.temu_kos`, file DB `temu_kos.db`, email demo `@temukos.id`. Prototipe `index.html` masih menampilkan nama Temu Kos dan tidak diubah.
 
 - `index.html` adalah prototipe visual/interaksi yang telah diiterasi dan disetujui pengguna. Implementasi target adalah **Flutter native**, bukan WebView atau pembungkus HTML.
 - `design.md` mendokumentasikan sistem visual terbaru. PRD mengatur fungsi/aturan bisnis; HTML dan design.md mengatur tampilan. Fungsi demo yang belum lengkap tidak membatalkan kebutuhan PRD.
@@ -85,7 +87,7 @@ Catatan: Penghuni bukan role terpisah di database. Ia adalah akun ber-role `penc
 | AUTH-6 | Logout menghapus sesi dan kembali ke halaman login. |
 | AUTH-7 | Akun Super Admin dibuat otomatis (seed) saat database pertama kali dibuat. |
 | AUTH-8 | Navigasi dan akses halaman/data ditentukan role di lapisan halaman dan layanan/DAO. Deep link atau tombol kembali tidak boleh melewati pembatasan. |
-| AUTH-9 | Splash Screen menginisialisasi database/seed dan memeriksa sesi sebelum menuju Login atau shell sesuai role, tanpa delay dekoratif wajib. Error inisialisasi memberi pesan dan aksi coba lagi. |
+| AUTH-9 | Splash Screen menginisialisasi database/seed dan memeriksa sesi sebelum menuju Login atau shell sesuai role. Animasi pembuka logo Koswata (±1,6 detik, keputusan pengguna 27 Nov 2026) berjalan paralel dengan inisialisasi dan dilewati bila reduced motion aktif. Error inisialisasi memberi pesan dan aksi coba lagi. |
 | AUTH-10 | Login menyediakan Jelajahi kos dulu. Tamu dapat membuka Beranda, Cari, dan Detail Kos; aksi favorit/ulasan serta data penghuni meminta login. Setelah login, navigasi mengikuti role. |
 | AUTH-11 | Status aktif akun terpisah dari verifikasi pemilik. Akun nonaktif tidak dapat login; pemilik pending/rejected yang aktif tetap dapat masuk ke area pemilik dengan informasi status, tetapi kosnya tidak tampil di pencarian. Catatan penolakan ditampilkan bila tersedia. |
 

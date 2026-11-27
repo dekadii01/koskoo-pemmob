@@ -47,7 +47,7 @@ InputDecoration fieldDecoration({String? hint, Widget? prefix, Widget? suffix, b
   );
 }
 
-/// TextFormField bergaya input Temu Kos (min tinggi 52, radius 17).
+/// TextFormField bergaya input Koswata (min tinggi 52, radius 17).
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,

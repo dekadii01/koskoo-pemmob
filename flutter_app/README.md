@@ -1,4 +1,4 @@
-# Temu Kos — Flutter (Android)
+# Koswata — Flutter (Android)
 
 Aplikasi pencarian kos Bali dan pencatatan kos (kamar, penghuni, pembayaran, barang) dengan tiga role — Pencari/Penghuni, Pemilik, Super Admin — memakai **SQLite lokal (sqflite)**. Widget Flutter native; tidak memakai WebView. Acuan UI: `../index.html` dan `../design.md`; acuan fungsi: `../prd.md`.
 
@@ -29,6 +29,8 @@ Internet diperlukan untuk tile peta OpenStreetMap, font DM Sans (unduhan pertama
 ## Akun demo
 
 Semua akun demo memakai password **`temukos123`** (tersimpan di DB sebagai SHA-256 + salt).
+
+> Nama aplikasi kini **Koswata**. Email demo, nama paket Dart (`temu_kos`), `applicationId` (`com.temukos.temu_kos`), dan file database (`temu_kos.db`) sengaja tidak diganti agar instalasi dan data yang sudah ada tetap berjalan.
 
 | Role | Email | Kondisi untuk diuji |
 | --- | --- | --- |

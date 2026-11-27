@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <application
-        android:label="Temu Kos"
+        android:label="Koswata"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

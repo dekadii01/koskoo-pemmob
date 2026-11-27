@@ -32,7 +32,7 @@ class AdminDashboardPage extends StatelessWidget {
                 header: true,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Selamat datang, Admin', style: T.s(13, color: AppColors.inkMuted, height: 24)),
-                  Text('Pantau Temu Kos.', style: T.dashboardTitle()),
+                  Text('Pantau Koswata.', style: T.dashboardTitle()),
                 ]),
               ),
             ),
@@ -145,7 +145,7 @@ class AdminDashboardPage extends StatelessWidget {
               ),
             ]),
           ),
-          const FootNote('Temu Kos · Ringkasan Super Admin'),
+          const FootNote('Koswata · Ringkasan Super Admin'),
         ],
       ),
     );
