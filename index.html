@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="A quieter place for your reading. Keep track of your time and pick up a good article.">
+  <title>Articles — A little time, well read.</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body class="m-0 bg-white font-['Inter',sans-serif] text-[#111111] antialiased selection:bg-[#ffdae5] sm:bg-[#e9eaec]">
+  <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12v17L12 17l-6 3.5z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="headphones" viewBox="0 0 24 24"><path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12h3v8H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Zm16 0h-3v8h3a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 5v16M3 3.5c4-1 6 0 9 1.5 3-1.5 5-2.5 9-1.5v15c-4-1-6 0-9 1.5-3-1.5-5-2.5-9-1.5z"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M5 20v-7m7 7V4m7 16V9"/></symbol>
+  </svg>
+
+  <div class="relative mx-auto min-h-dvh w-full max-w-[440px] bg-white sm:my-8 sm:overflow-hidden sm:rounded-[36px] sm:shadow-[0_16px_80px_#00000008]">
+    <header class="px-5 pb-5 pt-12 min-[390px]:px-6 sm:pt-10">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="flex items-center gap-1 text-[30px] font-bold leading-10 tracking-[-1.3px]">Articles <svg class="mt-1 h-6 w-4 fill-none stroke-[#a2a2a0]" viewBox="0 0 16 24" stroke-width="2.5" aria-hidden="true"><path d="m3 9 5-5 5 5m-10 6 5 5 5-5"/></svg></h1>
+          <p class="mt-1 text-[13px] font-medium leading-5 text-[#92928f]">Monday, 23 Nov</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="#library" aria-label="Browse articles" class="flex size-10 items-center justify-center rounded-full bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-4"><svg class="size-[19px] fill-none stroke-current" stroke-width="1.8"><use href="#search"/></svg></a>
+          <details class="group relative">
+            <summary aria-label="More options" class="flex size-10 cursor-pointer list-none items-center justify-center rounded-full bg-[#f4f4f2] text-xl leading-none marker:content-none [&::-webkit-details-marker]:hidden">···</summary>
+            <div class="absolute right-0 top-12 z-20 w-44 rounded-2xl border border-[#e9e9e7] bg-white p-2 text-sm shadow-lg">
+              <a href="#reading-time" class="block rounded-lg px-3 py-2 hover:bg-[#f7f7f7]">Reading activity</a>
+              <a href="#library" class="block rounded-lg px-3 py-2 hover:bg-[#f7f7f7]">Your library</a>
+              <a href="#daily-note" class="block rounded-lg px-3 py-2 hover:bg-[#f7f7f7]">A little reminder</a>
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="px-5 min-[390px]:px-6">
+      <section id="reading-time" aria-labelledby="reading-heading" class="scroll-mt-6 rounded-[21px] bg-[#f7f7f7] px-4 pb-4 pt-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="reading-heading" class="text-[13px] font-medium leading-5 text-[#747472]">Reading time</h2>
+          <fieldset class="flex rounded-full bg-[#eae9e6] p-[3px] text-[11px] font-medium leading-5 text-[#737370]">
+            <legend class="sr-only">Reading period</legend>
+            <label class="cursor-pointer rounded-full px-3 py-[2px] has-[:checked]:bg-white has-[:checked]:text-black has-[:checked]:shadow-sm has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="period" value="day">Day</label>
+            <label class="cursor-pointer rounded-full px-3 py-[2px] has-[:checked]:bg-white has-[:checked]:text-black has-[:checked]:shadow-sm has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="period" value="week" checked>Week</label>
+            <label class="cursor-pointer rounded-full px-3 py-[2px] has-[:checked]:bg-white has-[:checked]:text-black has-[:checked]:shadow-sm has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="period" value="month">Month</label>
+          </fieldset>
+        </div>
+        <div class="mt-3 [[id=reading-time]:has([value=day]:checked)_&]:hidden [[id=reading-time]:has([value=month]:checked)_&]:hidden">
+          <p class="font-['Pixelify_Sans',monospace] text-[42px] font-medium leading-[48px] tracking-[-2px]">3h 83m</p>
+          <p class="mt-0.5 text-[11px] font-medium leading-4 text-[#a1a19e]">17–23 Nov · avg 25 min/day</p>
+          <div class="mt-5 grid h-[65px] grid-cols-7 items-end gap-5" role="img" aria-label="Weekly reading time: Tuesday 18, Wednesday 32, Thursday 12, Friday 26, Saturday 41, Sunday 37, today 9 minutes">
+            <div class="h-[18px] bg-[#afb1b9]"></div><div class="h-[32px] bg-[#afb1b9]"></div><div class="h-[12px] bg-[#afb1b9]"></div><div class="h-[26px] bg-[#afb1b9]"></div><div class="relative h-[42px] bg-[#ff3975]"><span class="absolute -top-6 left-1/2 -translate-x-1/2 rounded bg-white/80 px-1.5 py-0.5 text-[9px] leading-3 text-[#92928f]">41m</span></div><div class="h-[37px] bg-[#afb1b9]"></div><div class="h-[9px] bg-[#d4d5d9]"></div>
+          </div>
+          <div class="mt-2 grid grid-cols-7 text-center text-[9px] leading-4 text-[#9b9b98]"><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span><span class="font-semibold text-[#292929]">Today</span></div>
+        </div>
+        <div class="hidden min-h-[167px] pt-3 [[id=reading-time]:has([value=day]:checked)_&]:block">
+          <p class="font-['Pixelify_Sans',monospace] text-[42px] font-medium leading-[48px] tracking-[-2px]">0h 09m</p><p class="mt-0.5 text-[11px] leading-4 text-[#a1a19e]">Today · a little reading goes a long way</p>
+          <div class="mt-9 h-3 overflow-hidden rounded-full bg-[#e6e6e8]" role="meter" aria-label="Daily reading goal" aria-valuemin="0" aria-valuemax="25" aria-valuenow="9"><div class="h-full w-[36%] rounded-full bg-[#ff3975]"></div></div><p class="mt-2 text-[10px] leading-4 text-[#92928f]">9 of 25 minutes · 16 minutes to your goal</p>
+        </div>
+        <div class="hidden min-h-[167px] pt-3 [[id=reading-time]:has([value=month]:checked)_&]:block">
+          <p class="font-['Pixelify_Sans',monospace] text-[42px] font-medium leading-[48px] tracking-[-2px]">12h 24m</p><p class="mt-0.5 text-[11px] leading-4 text-[#a1a19e]">November · avg 32 min/day</p>
+          <div class="mt-6 grid h-14 grid-cols-4 items-end gap-5" role="img" aria-label="November reading activity by week"><div class="h-8 bg-[#afb1b9]"></div><div class="h-11 bg-[#afb1b9]"></div><div class="h-14 bg-[#ff3975]"></div><div class="h-5 bg-[#d4d5d9]"></div></div><div class="mt-1 grid grid-cols-4 text-center text-[9px] leading-4 text-[#92928f]"><span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span></div>
+        </div>
+      </section>
+
+      <section id="library" aria-label="Your article library" class="scroll-mt-5 pt-[15px] [&:has([value=progress]:checked)_.article:not([data-progress])]:hidden [&:has([value=saved]:checked)_.article:not(:has(.save:checked))]:hidden [&:has([value=audio]:checked)_.article:not([data-audio])]:hidden">
+        <fieldset class="mb-[14px] flex gap-[6px] text-[11px] font-medium leading-5 min-[390px]:gap-2 min-[390px]:text-[12px]">
+          <legend class="sr-only">Filter articles</legend>
+          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="all" checked>All</label>
+          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="progress">In progress</label>
+          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="saved" id="filter-saved">Saved</label>
+          <label class="cursor-pointer whitespace-nowrap rounded-full border border-[#dededc] px-[11px] py-[7px] min-[390px]:px-[13px] has-[:checked]:border-black has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:outline-2"><input class="sr-only" type="radio" name="filter" value="audio">Audio</label>
+        </fieldset>
+
+        <div class="space-y-3">
+          <article data-progress class="article rounded-[21px] bg-[#f7f7f7] p-4">
+            <div class="flex items-center gap-2 text-[12px] leading-5"><img src="https://i.pravatar.cc/80?img=47" alt="" width="24" height="24" class="size-6 rounded-[7px] bg-[#e7d8ca] object-cover"><span class="font-semibold">Amy Prondon</span><span class="text-[#a1a19e]">Design</span></div>
+            <h2 class="mt-3 text-[19px] font-medium leading-[25px] tracking-[-0.5px]">Designing calm software in a world of endless notifications</h2>
+            <p class="mt-2 text-[12px] leading-5 text-[#a1a19e]">6 min read</p>
+            <div class="mt-3 flex items-center justify-between gap-3">
+              <a href="#calm-article" class="flex items-center gap-2 rounded-full bg-[#292a36] px-3.5 py-2 text-[12px] font-medium leading-5 text-white"><svg class="size-4 fill-none stroke-current" stroke-width="1.8"><use href="#arrow"/></svg>Continue <span class="font-normal text-[#b7b7bd]">4m left</span></a>
+              <label class="flex size-9 cursor-pointer items-center justify-center rounded-full text-[#777774] has-[:checked]:text-[#ff3975] has-[:checked]:[&_svg]:fill-[#ffdae5] has-[:focus-visible]:outline-2"><input type="checkbox" class="save sr-only" aria-label="Save Designing calm software"><svg class="size-5 fill-none stroke-current" stroke-width="1.6"><use href="#bookmark"/></svg></label>
+            </div>
+            <div id="calm-article" class="hidden target:block mt-3 scroll-mt-5 border-t border-[#e7e7e5] pt-2 text-[13px] leading-6 text-[#777774]">
+              <p class="text-[11px] leading-5 text-[#92928f]">A moment of quiet</p>
+              <p class="mt-3">Good software makes room for your attention. It knows when to help, when to wait, and when to get out of the way.</p><p class="mt-2">Start with one small change: make notifications intentional. Group the updates that can wait, and let people choose when to return. A calmer interface gives every meaningful action a little more space.</p>
+            </div>
+          </article>
+
+          <article data-audio class="article rounded-[21px] bg-[#f7f7f7] p-4">
+            <div class="flex items-center gap-2 text-[12px] leading-5"><span class="flex size-6 items-center justify-center rounded-[7px] bg-[#e4e7df] text-[9px] font-semibold text-[#5d6e50]" aria-hidden="true">JL</span><span class="font-semibold">James Lee</span><span class="text-[#a1a19e]">Mindful living</span></div>
+            <h2 class="mt-3 text-[19px] font-medium leading-[25px] tracking-[-0.5px]">The quiet joy of doing one thing at a time</h2>
+            <p class="mt-2 flex items-center gap-2 text-[12px] leading-5 text-[#a1a19e]">8 min read <span aria-hidden="true">·</span><svg class="size-3.5 fill-none stroke-current" stroke-width="1.5"><use href="#headphones"/></svg> Audio available</p>
+            <div class="mt-3 flex items-center justify-between gap-3"><a href="#focus-article" class="rounded-full border border-[#dededc] px-3.5 py-2 text-[12px] font-medium leading-5">Start reading</a><label class="flex size-9 cursor-pointer items-center justify-center rounded-full text-[#777774] has-[:checked]:text-[#ff3975] has-[:checked]:[&_svg]:fill-[#ffdae5] has-[:focus-visible]:outline-2"><input type="checkbox" checked class="save sr-only" aria-label="Save The quiet joy of doing one thing"><svg class="size-5 fill-none stroke-current" stroke-width="1.6"><use href="#bookmark"/></svg></label></div>
+            <div id="focus-article" class="hidden target:block mt-3 scroll-mt-5 border-t border-[#e7e7e5] pt-2 text-[13px] leading-6 text-[#777774]"><p class="text-[11px] leading-5 text-[#92928f]">Make a little space</p><p class="mt-3">Open one book. Put your phone aside. Let the next few minutes belong to a single idea. Attention is a practice, and small moments are a lovely place to begin.</p><p class="mt-2 text-[11px] text-[#92928f]">Audio edition coming soon.</p></div>
+          </article>
+
+          <article class="article rounded-[21px] bg-[#f7f7f7] p-4">
+            <div class="flex items-center gap-2 text-[12px] leading-5"><span class="flex size-6 items-center justify-center rounded-[7px] bg-[#e8dfe9] text-[9px] font-semibold text-[#8b6d90]" aria-hidden="true">SK</span><span class="font-semibold">Sarah Kim</span><span class="text-[#a1a19e]">Creativity</span></div>
+            <h2 class="mt-3 text-[19px] font-medium leading-[25px] tracking-[-0.5px]">Leave a little room for the unexpected</h2>
+            <p class="mt-2 text-[12px] leading-5 text-[#a1a19e]">5 min read</p>
+            <div class="mt-3 flex items-center justify-between gap-3"><a href="#creative-article" class="rounded-full border border-[#dededc] px-3.5 py-2 text-[12px] font-medium leading-5">Start reading</a><label class="flex size-9 cursor-pointer items-center justify-center rounded-full text-[#777774] has-[:checked]:text-[#ff3975] has-[:checked]:[&_svg]:fill-[#ffdae5] has-[:focus-visible]:outline-2"><input type="checkbox" class="save sr-only" aria-label="Save Leave a little room"><svg class="size-5 fill-none stroke-current" stroke-width="1.6"><use href="#bookmark"/></svg></label></div>
+            <div id="creative-article" class="hidden target:block mt-3 scroll-mt-5 border-t border-[#e7e7e5] pt-2 text-[13px] leading-6 text-[#777774]"><p class="text-[11px] leading-5 text-[#92928f]">Follow your curiosity</p><p class="mt-3">Not every minute needs a plan. A walk without a destination, a page from an unfamiliar book, a question with no obvious answer: these are the spaces where fresh ideas find us.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <aside id="daily-note" class="pb-8 pt-7 text-center"><span class="text-[19px] leading-6 text-[#a2a29d]" aria-hidden="true">✳</span><p class="mt-2 text-[12px] leading-5 text-[#8c8c88]">A little time, well read.</p><p class="mt-0.5 text-[10px] leading-4 text-[#b0b0ac]">You're right where you left off.</p></aside>
+    </main>
+    <nav aria-label="Main navigation" class="sticky bottom-0 z-10 flex items-center justify-around border-t border-[#efefed] bg-white/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
+      <a href="#library" aria-current="page" class="flex w-20 flex-col items-center gap-1 text-[10px] font-medium leading-4"><svg class="size-5 fill-none stroke-current" stroke-width="1.7"><use href="#book"/></svg>Articles</a>
+      <a href="#reading-time" class="flex w-20 flex-col items-center gap-1 text-[10px] font-medium leading-4 text-[#a1a19e]"><svg class="size-5 fill-none stroke-current" stroke-width="1.7"><use href="#chart"/></svg>Activity</a>
+      <a href="#daily-note" class="flex w-20 flex-col items-center gap-1 text-[10px] font-medium leading-4 text-[#a1a19e]"><svg class="size-5 fill-none stroke-current" stroke-width="1.7"><use href="#bookmark"/></svg>For you</a>
+    </nav>
+  </div>
+</body>
+</html>
