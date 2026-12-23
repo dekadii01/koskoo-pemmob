@@ -14,6 +14,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/form_guard.dart';
 import '../../widgets/sheet.dart';
 
 /// Form Barang (BRG-1, BRG-5): nama, kategori, jumlah, kondisi, tanggal beli.
@@ -106,6 +107,16 @@ class _BarangFormState extends State<_BarangForm> {
 
   bool get _editing => widget.barang != null;
 
+  /// Isi form saat dibuka, untuk mengenali perubahan yang belum disimpan.
+  late final String _initial;
+  String _snapshot() => [_name.text, _qty.text, _category, _condition, _date].join('\n');
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = _snapshot();
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -115,7 +126,7 @@ class _BarangFormState extends State<_BarangForm> {
 
   Future<void> _save() async {
     setState(() => _submitted = true);
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!validateForm(_form)) return;
     setState(() => _saving = true);
     final input = BarangInput(
       nama: _name.text,
@@ -145,7 +156,10 @@ class _BarangFormState extends State<_BarangForm> {
   Widget build(BuildContext context) {
     final g = gutter(context);
     final t = widget.tenancy;
-    return Scaffold(
+    return FormGuard(
+      isDirty: () => _snapshot() != _initial,
+      saving: _saving,
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
@@ -240,6 +254,7 @@ class _BarangFormState extends State<_BarangForm> {
           ),
         ),
       ]),
+      ),
     );
   }
 }

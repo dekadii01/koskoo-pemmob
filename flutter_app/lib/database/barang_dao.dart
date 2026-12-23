@@ -23,7 +23,7 @@ class BarangInput {
   void validate() {
     final error = V.requiredText(nama, 'Nama barang', max: 80) ??
         (Ref.itemCategories.contains(kategori) ? null : 'Pilih kategori barang.') ??
-        (jumlah >= 1 ? null : 'Jumlah harus berupa angka bulat minimal 1.') ??
+        V.quantity('$jumlah') ??
         (Ref.itemConditions.contains(kondisi) ? null : 'Pilih kondisi barang.') ??
         V.pastOrToday(tanggalBeli, label: 'Tanggal beli');
     if (error != null) throw DataException(error);

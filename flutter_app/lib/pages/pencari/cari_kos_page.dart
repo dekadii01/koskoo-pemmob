@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../app/app_state.dart';
 import '../../app/theme.dart';
 import '../../database/db_helper.dart';
+import '../../database/pengajuan_dao.dart';
+import '../../utils/clock.dart';
 import '../../models/kamar.dart';
 import '../../models/kos.dart';
 import '../../utils/formatters.dart';
@@ -19,14 +21,17 @@ import 'detail_kos_page.dart';
 
 /// Kriteria pencarian (CRI-2, CRI-3).
 class SearchFilter {
-  const SearchFilter({this.city, this.type, this.min, this.max, this.facilities = const []});
+  const SearchFilter({this.city, this.type, this.min, this.max, this.facilities = const [], this.start, this.months = 1});
   final String? city;
   final String? type;
   final int? min;
   final int? max;
   final List<String> facilities;
+  final String? start;
+  final int months;
+  String? get end => start == null ? null : Clock.addMonths(start!, months);
 
-  bool get isActive => city != null || type != null || min != null || max != null || facilities.isNotEmpty;
+  bool get isActive => start != null || city != null || type != null || min != null || max != null || facilities.isNotEmpty;
 
   List<String> get labels => [
         ?city,
@@ -34,7 +39,45 @@ class SearchFilter {
         if (min != null) 'Min. ${Fmt.rupiah(min!)}',
         if (max != null) 'Maks. ${Fmt.rupiah(max!)}',
         ...facilities,
+        if (start != null) '${Fmt.date(start)} · $months bulan',
       ];
+}
+
+/// Menyaring dan mengurutkan hasil Cari. Harga dan fasilitas dicocokkan pada
+/// kamar kosong yang sama; kos tanpa kamar yang cocok tidak ikut tampil.
+List<(KosListing, List<Kamar>)> matchListings(
+  List<KosListing> listings, {
+  String query = '',
+  SearchFilter filter = const SearchFilter(),
+  String sort = 'name',
+}) {
+  final q = query.trim().toLowerCase();
+  final rows = <(KosListing, List<Kamar>)>[];
+  for (final l in listings) {
+    final k = l.kos;
+    if (q.isNotEmpty && !('${k.nama} ${k.alamat}'.toLowerCase().contains(q))) continue;
+    if (filter.city != null && k.kota != filter.city) continue;
+    if (filter.type != null && k.jenis != filter.type) continue;
+    final matched = l.matchingRooms(min: filter.min, max: filter.max, facilities: filter.facilities);
+    if (matched.isEmpty) continue;
+    rows.add((l, matched));
+  }
+  // Nama menjadi penentu terakhir agar urutan nilai yang sama tetap.
+  int byName((KosListing, List<Kamar>) a, (KosListing, List<Kamar>) b) =>
+      a.$1.kos.nama.toLowerCase().compareTo(b.$1.kos.nama.toLowerCase());
+  int cheapest(List<Kamar> r) => r.map((e) => e.harga).reduce((a, b) => a < b ? a : b);
+  rows.sort((a, b) {
+    final main = switch (sort) {
+      'price' => cheapest(a.$2).compareTo(cheapest(b.$2)),
+      'rating' => switch ((b.$1.ratingAvg ?? -1).compareTo(a.$1.ratingAvg ?? -1)) {
+          0 => b.$1.reviewCount.compareTo(a.$1.reviewCount),
+          final byRating => byRating,
+        },
+      _ => 0,
+    };
+    return main != 0 ? main : byName(a, b);
+  });
+  return rows;
 }
 
 class _CariData {
@@ -54,7 +97,7 @@ class CariKosPage extends StatefulWidget {
 class _CariKosPageState extends State<CariKosPage> {
   final _query = TextEditingController();
   SearchFilter _filter = const SearchFilter();
-  String _sort = 'recommended';
+  String _sort = 'name';
 
   @override
   void dispose() {
@@ -65,7 +108,7 @@ class _CariKosPageState extends State<CariKosPage> {
   Future<_CariData> _load() async {
     final db = AppDatabase.instance;
     final user = AppScope.read(context).user;
-    final listings = await db.kos.searchable();
+    final listings = await db.kos.searchable(start: _filter.start, end: _filter.end);
     final favs = user != null && user.isPencari ? await db.favorit.kosIds(user.id) : <int>{};
     return _CariData(listings, favs);
   }
@@ -90,31 +133,13 @@ class _CariKosPageState extends State<CariKosPage> {
     final userId = AppScope.of(context).user?.id;
     return DataLoader<_CariData>(
       load: _load,
-      deps: [userId],
+      deps: [userId, _filter.start, _filter.months],
       builder: (context, data) {
-        final q = _query.text.trim().toLowerCase();
-        final rows = <(KosListing, List<Kamar>)>[];
-        for (final l in data.listings) {
-          final k = l.kos;
-          if (q.isNotEmpty && !('${k.nama} ${k.alamat}'.toLowerCase().contains(q))) continue;
-          if (_filter.city != null && k.kota != _filter.city) continue;
-          if (_filter.type != null && k.jenis != _filter.type) continue;
-          final matched = l.matchingRooms(min: _filter.min, max: _filter.max, facilities: _filter.facilities);
-          if (matched.isEmpty) continue;
-          rows.add((l, matched));
-        }
-        if (_sort == 'price') {
-          int cheapest(List<Kamar> r) => r.map((e) => e.harga).reduce((a, b) => a < b ? a : b);
-          rows.sort((a, b) => cheapest(a.$2).compareTo(cheapest(b.$2)));
-        } else if (_sort == 'rating') {
-          rows.sort((a, b) => (b.$1.ratingAvg ?? -1).compareTo(a.$1.ratingAvg ?? -1));
-        }
+        final q = _query.text.trim();
+        final rows = matchListings(data.listings, query: q, filter: _filter, sort: _sort);
         final roomCount = rows.fold<int>(0, (sum, r) => sum + r.$2.length);
         final searching = _filter.isActive || q.isNotEmpty;
-        return ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
+        final header = [
             Padding(
               padding: EdgeInsets.fromLTRB(g, 12, g, 8),
               child: Semantics(
@@ -141,6 +166,7 @@ class _CariKosPageState extends State<CariKosPage> {
                   button: true,
                   label: 'Filter kos',
                   excludeSemantics: true,
+                  onTap: _openFilters,
                   child: Material(
                     color: Colors.white,
                     shape: RoundedRectangleBorder(
@@ -190,7 +216,7 @@ class _CariKosPageState extends State<CariKosPage> {
                   ),
                 ),
                 const Spacer(),
-                Text('Kamar kosong, siap dilirik.', style: T.s(11, color: AppColors.subtle2)),
+                Flexible(child: Text(_filter.start == null ? 'Pilih periode lewat filter.' : 'Tersedia sesuai jadwal.', style: T.s(11, color: AppColors.subtle2))),
               ]),
             ),
             Padding(
@@ -203,7 +229,7 @@ class _CariKosPageState extends State<CariKosPage> {
                     const SizedBox(height: 4),
                     Semantics(
                       liveRegion: true,
-                      child: Text('${rows.length} kos · $roomCount kamar kosong', style: T.subtitle()),
+                      child: Text('${rows.length} kos · $roomCount kamar tersedia', style: T.subtitle()),
                     ),
                   ]),
                 ),
@@ -216,11 +242,11 @@ class _CariKosPageState extends State<CariKosPage> {
                     borderRadius: BorderRadius.circular(18),
                     dropdownColor: Colors.white,
                     items: const [
-                      DropdownMenuItem(value: 'recommended', child: Text('Rekomendasi')),
+                      DropdownMenuItem(value: 'name', child: Text('Nama A-Z')),
                       DropdownMenuItem(value: 'price', child: Text('Harga terendah')),
                       DropdownMenuItem(value: 'rating', child: Text('Rating tertinggi')),
                     ],
-                    onChanged: (v) => setState(() => _sort = v ?? 'recommended'),
+                    onChanged: (v) => setState(() => _sort = v ?? 'name'),
                   ),
                 ),
               ]),
@@ -238,30 +264,45 @@ class _CariKosPageState extends State<CariKosPage> {
                   ],
                 ),
               ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: g),
-              child: rows.isEmpty
-                  ? EmptyState(
-                      icon: 'search',
-                      title: data.listings.isEmpty ? 'Belum ada kos tersedia' : 'Belum ketemu yang pas',
-                      message: data.listings.isEmpty
-                          ? 'Kos dengan kamar kosong dari pemilik terverifikasi akan muncul di sini.'
-                          : 'Coba wilayah lain, longgarkan budget, atau kurangi fasilitas pilihanmu.',
-                      action: searching ? PillButton(label: 'Reset pencarian', height: 44, onPressed: _reset) : null,
+        ];
+        // Kartu hasil dibangun saat mendekati layar, jadi mengetik di kolom
+        // pencarian tidak membangun ulang semua kartu dan fotonya.
+        return CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header)),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(g, 0, g, rows.isEmpty ? 32 : 20),
+              sliver: rows.isEmpty
+                  ? SliverToBoxAdapter(
+                      child: EmptyState(
+                        icon: 'search',
+                        title: data.listings.isEmpty ? 'Belum ada kos tersedia' : 'Belum ketemu yang pas',
+                        message: data.listings.isEmpty
+                            ? 'Kos dari pemilik terverifikasi yang tersedia sesuai filter akan muncul di sini.'
+                            : 'Coba wilayah lain, longgarkan budget, atau kurangi fasilitas pilihanmu.',
+                        action: searching ? PillButton(label: 'Reset pencarian', height: 44, onPressed: _reset) : null,
+                      ),
                     )
-                  : Column(children: [
-                      for (final row in rows) ...[
-                        KosCard(
-                          listing: row.$1,
-                          matchedRooms: row.$2,
-                          saved: data.favorites.contains(row.$1.kos.id),
-                          onOpen: () => Navigator.of(context)
-                              .push(MaterialPageRoute(builder: (_) => DetailKosPage(kosId: row.$1.kos.id))),
-                          onFavorite: () => toggleFavorite(context, row.$1.kos.id),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                    ]),
+                  : SliverList.builder(
+                      itemCount: rows.length,
+                      itemBuilder: (context, i) {
+                        final (listing, matched) = rows[i];
+                        return Padding(
+                          key: ValueKey(listing.kos.id),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: KosCard(
+                            listing: listing,
+                            matchedRooms: matched,
+                            saved: data.favorites.contains(listing.kos.id),
+                            onOpen: () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => DetailKosPage(
+                                    kosId: listing.kos.id, startDate: _filter.start, months: _filter.months))),
+                            onFavorite: () => toggleFavorite(context, listing.kos.id),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         );
@@ -284,6 +325,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   late final _max = TextEditingController(text: widget.initial.max?.toString() ?? '');
   late final Set<String> _facilities = {...widget.initial.facilities};
   String? _error;
+  late String? _start = widget.initial.start;
+  late int _months = widget.initial.months;
 
   @override
   void dispose() {
@@ -293,6 +336,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   void _submit() {
+    if (_start != null && PengajuanInput.validateDate(_start) != null) { setState(() => _error = PengajuanInput.validateDate(_start)); return; }
     final min = int.tryParse(_min.text.trim());
     final max = int.tryParse(_max.text.trim());
     if (min != null && max != null && min > max) {
@@ -300,7 +344,7 @@ class _FilterSheetState extends State<_FilterSheet> {
       return;
     }
     Navigator.of(context).pop(SearchFilter(
-      city: _city,
+      city: _city, start: _start, months: _months,
       type: _type,
       min: (min == null || min <= 0) ? null : min,
       max: (max == null || max <= 0) ? null : max,
@@ -329,7 +373,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Pilih kebutuhanmu. Kita carikan kamar kosong yang sesuai.', style: T.s(13, color: AppColors.inkMuted, height: 24)),
+        Text('Pilih kebutuhan dan periode sewamu. Kita carikan kamar yang tersedia.', style: T.s(13, color: AppColors.inkMuted, height: 24)),
         const SizedBox(height: 20),
         SelectField<String?>(
           label: 'Wilayah Bali',
@@ -342,6 +386,17 @@ class _FilterSheetState extends State<_FilterSheet> {
           ],
           onChanged: (v) => setState(() => _city = v),
         ),
+        const SizedBox(height: 20),
+        DateField(label: 'Tanggal masuk (pilih untuk cek periode)', value: _start,
+          first: Clock.today(), last: PengajuanInput.latestDate,
+          onChanged: (v) => setState(() => _start = v)),
+        const SizedBox(height: 16),
+        SelectField<int>(label: 'Durasi sewa', value: _months,
+          options: [for (var i = 1; i <= 12; i++) SelectOption(i, '$i bulan')],
+          onChanged: (v) => setState(() => _months = v ?? 1)),
+        if (_start != null) Text('Sampai ${Fmt.date(Clock.addMonths(_start!, _months))} (check-out). '
+          'Ketersediaan mengikuti jadwal. Check-in tetap menunggu kamar benar-benar kosong.', style: T.body()),
+        TextLink(label: 'Tanpa filter periode', onTap: () => setState(() => _start = null)),
         const SizedBox(height: 20),
         Text('Tipe kos', style: T.s(13, weight: T.w500, color: AppColors.toast)),
         const SizedBox(height: 8),
@@ -401,7 +456,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             label: 'Reset',
             variant: PillVariant.secondary,
             onPressed: () => setState(() {
-              _city = null;
+              _city = null; _start = null; _months = 1;
               _type = null;
               _min.clear();
               _max.clear();

@@ -12,19 +12,24 @@ import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/kos_image.dart';
 import '../shared/profil_page.dart';
+import '../shared/sewa_lanjutan_page.dart';
+import '../shared/tagihan_page.dart';
 import 'belum_bayar_page.dart';
+import 'pengajuan_page.dart';
 import 'kamar_list_page.dart';
 import 'kos_form_page.dart';
 import 'kos_list_page.dart';
 import 'owner_common.dart';
 
 class _DashData {
-  const _DashData(this.stats, this.kos, this.fresh);
+  const _DashData(this.stats, this.kos, this.fresh, this.pendingRequests, this.openChanges);
   final OwnerDashboard stats;
   final List<OwnedKos> kos;
 
   /// User dibaca ulang dari DB agar status verifikasi selalu terbaru.
   final AppUser fresh;
+  final int pendingRequests;
+  final int openChanges;
 }
 
 /// Dashboard Pemilik (DSB-1..3): pembayaran bulan ini, kamar kosong/terisi,
@@ -43,7 +48,9 @@ class DashboardPemilikPage extends StatelessWidget {
       load: () async {
         final db = AppDatabase.instance;
         final fresh = await db.users.findById(user.id) ?? user;
-        return _DashData(await db.pembayaran.dashboard(user.id), await db.kos.listOwned(user.id), fresh);
+        return _DashData(await db.pembayaran.dashboard(user.id), await db.kos.listOwned(user.id), fresh,
+            await db.pengajuan.pendingCount(user.id),
+            await db.sewaLanjutan.openCount(user.id));
       },
       builder: (context, data) {
         final s = data.stats;
@@ -113,42 +120,38 @@ class DashboardPemilikPage extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 16),
-            Material(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(23),
-                side: const BorderSide(color: Color(0xFFE5E5E5)),
+            _ActionRow(
+              icon: s.unpaidCount > 0 ? 'bell' : 'check',
+              title: s.unpaidCount > 0
+                  ? '${s.unpaidCount} penghuni belum bayar'
+                  : s.activeResidents == 0
+                      ? 'Belum ada penghuni aktif'
+                      : 'Tagihan bulan ini lunas',
+              text: s.unpaidCount > 0
+                  ? '${Fmt.rupiah(s.unpaidTotal)} · ${Fmt.month(s.month)}'
+                  : 'Tidak ada sisa tagihan ${Fmt.month(s.month)}.',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BelumBayarPage())),
+            ),
+            const SizedBox(height: 12),
+            if (s.overdueCount > 0) ...[
+              _ActionRow(
+                icon: 'receipt',
+                title: '${s.overdueCount} tagihan bulan sebelumnya belum lunas',
+                text: 'Sisa ${Fmt.rupiah(s.overdueTotal)}.',
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const TagihanPage(owner: true, unpaidOnly: true))),
               ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(23),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BelumBayarPage())),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(color: AppColors.muted, shape: BoxShape.circle),
-                      child: Center(child: AppIcon(s.unpaidCount > 0 ? 'bell' : 'check', color: AppColors.secondary)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.unpaidCount > 0 ? '${s.unpaidCount} penghuni belum bayar' : 'Semua pembayaran tercatat',
-                            style: T.s(13, weight: T.w600)),
-                        const SizedBox(height: 4),
-                        Text(
-                          s.unpaidCount > 0
-                              ? '${Fmt.rupiah(s.unpaidTotal)} · ${Fmt.month(s.month)}'
-                              : 'Tidak ada penghuni aktif yang belum bayar.',
-                          style: T.s(11, color: AppColors.subtle, height: 20),
-                        ),
-                      ]),
-                    ),
-                    Transform.rotate(angle: -1.5708, child: const AppIcon('chevron', size: 16, color: AppColors.subtle)),
-                  ]),
-                ),
-              ),
+              const SizedBox(height: 12),
+            ],
+            _ActionRow(
+              icon: data.pendingRequests > 0 ? 'bell' : 'user',
+              title: data.pendingRequests > 0
+                  ? '${data.pendingRequests} pengajuan sewa menunggu'
+                  : 'Tidak ada pengajuan sewa baru',
+              text: data.pendingRequests > 0
+                  ? 'Terima untuk menahan kamar, lalu catat check-in saat tiba.'
+                  : 'Pengajuan dari pencari akan muncul di sini.',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PengajuanPage())),
             ),
             const SizedBox(height: 32),
             Row(children: [
@@ -196,6 +199,9 @@ class DashboardPemilikPage extends StatelessWidget {
             _LinkRow(icon: 'bed', title: 'Kamar', text: '${s.totalRooms} kamar di kos milikmu', onTap: () => state.tab.value = 1),
             const Divider(),
             _LinkRow(icon: 'user', title: 'Penghuni', text: '${s.activeResidents} penghuni aktif', onTap: () => state.tab.value = 2),
+            const Divider(),
+            _LinkRow(icon: 'house', title: 'Kelanjutan Sewa', text: '${data.openChanges} pengajuan perlu ditindaklanjuti',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SewaLanjutanPage(owner: true)))),
             const Divider(),
             _LinkRow(icon: 'receipt', title: 'Pembayaran', text: 'Catatan sewa bulanan', onTap: () => state.tab.value = 3),
             FootNote('Data milik ${user.nama} · ${Fmt.month(s.month)}'),
@@ -286,7 +292,7 @@ class _OwnedKosCard extends StatelessWidget {
                   TextSpan(text: '  /  ', style: T.s(11, color: AppColors.starOff)),
                   TextSpan(text: '${owned.emptyRooms} kosong'),
                   TextSpan(text: '  /  ', style: T.s(11, color: AppColors.starOff)),
-                  TextSpan(text: '${owned.occupiedRooms} terisi'),
+                  TextSpan(text: '${owned.occupiedRooms} terisi · ${owned.reservedRooms} reservasi'),
                 ])),
               ]),
             ),
@@ -309,7 +315,6 @@ class _LinkRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 80),
           child: Row(children: [
-            const SizedBox(width: 0),
             IconTile(icon: icon, size: 44, radius: 16, iconSize: 20, background: AppColors.muted),
             const SizedBox(width: 12),
             Expanded(
@@ -321,6 +326,47 @@ class _LinkRow extends StatelessWidget {
             ),
             Transform.rotate(angle: -1.5708, child: const AppIcon('chevron', size: 16, color: AppColors.subtle)),
           ]),
+        ),
+      );
+}
+
+/// Baris aksi bergaris (pola kartu pengingat Belum Bayar).
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({required this.icon, required this.title, required this.text, required this.onTap});
+  final String icon;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(23),
+          side: const BorderSide(color: Color(0xFFE5E5E5)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(23),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(color: AppColors.muted, shape: BoxShape.circle),
+                child: Center(child: AppIcon(icon, color: AppColors.secondary)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: T.s(13, weight: T.w600)),
+                  const SizedBox(height: 4),
+                  Text(text, style: T.s(11, color: AppColors.subtle, height: 20)),
+                ]),
+              ),
+              Transform.rotate(angle: -1.5708, child: const AppIcon('chevron', size: 16, color: AppColors.subtle)),
+            ]),
+          ),
         ),
       );
 }

@@ -182,6 +182,7 @@ class _KosCard extends StatelessWidget {
                   (owned.totalRooms, 'Total kamar'),
                   (owned.emptyRooms, 'Kosong'),
                   (owned.occupiedRooms, 'Terisi'),
+                  if (owned.reservedRooms > 0) (owned.reservedRooms, 'Reservasi'),
                 ].indexed) ...[
                   if (i > 0) const VerticalDivider(width: 1, color: Color(0xFFE5E5E5)),
                   Expanded(

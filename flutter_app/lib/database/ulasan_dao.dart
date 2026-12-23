@@ -13,8 +13,10 @@ class UlasanDao {
   final Database db;
 
   static const _select = '''
-    SELECT ul.*, u.nama AS user_nama, k.nama AS kos_nama
+    SELECT ul.*, u.nama AS user_nama, k.nama AS kos_nama,
+      (o.status_aktif = 'aktif' AND o.status_verifikasi = 'approved') AS kos_publik
     FROM ulasan ul JOIN users u ON u.id = ul.user_id JOIN kos k ON k.id = ul.kos_id
+    JOIN users o ON o.id = k.owner_id
   ''';
 
   Future<List<Ulasan>> forKos(int kosId) async {
@@ -41,13 +43,13 @@ class UlasanDao {
       }
       final existing = await txn.query('ulasan',
           columns: ['id'], where: 'user_id = ? AND kos_id = ?', whereArgs: [actor.id, kosId], limit: 1);
-      final values = {'rating': rating, 'komentar': komentar.trim(), 'dibuat_pada': Clock.today()};
+      final values = {'rating': rating, 'komentar': komentar.trim()};
       try {
         if (existing.isNotEmpty) {
           await txn.update('ulasan', values, where: 'id = ?', whereArgs: [existing.first['id']]);
           return false;
         }
-        await txn.insert('ulasan', {...values, 'user_id': actor.id, 'kos_id': kosId});
+        await txn.insert('ulasan', {...values, 'dibuat_pada': Clock.today(), 'user_id': actor.id, 'kos_id': kosId});
         return true;
       } catch (e) {
         throw friendlyDbError(e, unique: 'Kamu sudah mengulas kos ini. Ubah ulasan yang ada.');

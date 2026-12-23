@@ -36,6 +36,10 @@ class CardDeckState extends State<CardDeck> with TickerProviderStateMixin {
   static const _dy = [0.0, -18.0, -34.0];
   static const _scale = [1.0, .94, .88];
 
+  /// Di atas jumlah ini titik indikator (20 px per kos) tidak muat di layar
+  /// kecil, sehingga diganti teks "3 dari 18".
+  static const _maxDots = 6;
+
   /// Posisi horizontal kartu depan dalam piksel. Mengikuti jari saat digeser,
   /// lalu dianimasikan (keluar ke kiri/kanan atau pegas kembali ke tengah).
   late final AnimationController _drag = AnimationController.unbounded(vsync: this);
@@ -249,12 +253,21 @@ class CardDeckState extends State<CardDeck> with TickerProviderStateMixin {
                 child: Text('Ketuk atau geser kartu untuk lihat kos berikutnya',
                     style: T.s(10, weight: T.w500, color: AppColors.subtle2, height: 16)),
               ),
-              for (final l in widget.listings)
+              if (widget.listings.length > _maxDots)
+                ExcludeSemantics(
+                  child: Text(
+                    '${widget.listings.indexWhere((l) => l.kos.id == _order.first) + 1} dari ${widget.listings.length}',
+                    style: T.s(11, weight: T.w500, color: AppColors.inkMuted, height: 20),
+                  ),
+                )
+              else
+                for (final l in widget.listings)
                 Semantics(
                   button: true,
                   selected: l.kos.id == _order.first,
                   label: 'Tampilkan ${l.kos.nama}',
                   excludeSemantics: true,
+                  onTap: () => bringToFront(l.kos.id),
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: () => bringToFront(l.kos.id),
@@ -412,6 +425,7 @@ class _DeckCard extends StatelessWidget {
                       button: true,
                       label: 'Lihat detail ${kos.nama}',
                       excludeSemantics: true,
+                      onTap: onOpen,
                       child: Material(
                         color: Colors.white.withValues(alpha: .1),
                         shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: .35))),

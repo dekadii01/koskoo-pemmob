@@ -49,46 +49,46 @@ class _BarangListPageState extends State<BarangListPage> {
   @override
   Widget build(BuildContext context) {
     final user = AppScope.of(context).user;
-    final g = gutter(context);
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            PageHeader(
-              title: 'Daftar Barang',
-              subtitle: 'Catatan kecil barang di kamarmu.',
-              backLabel: 'Kembali ke Kos Saya',
-              onBack: () => Navigator.of(context).maybePop(),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: g),
-              child: user == null
-                  ? const _NoAccess()
-                  : DataLoader<_BarangData>(
-                      deps: [user.id],
-                      load: () async {
-                        final db = AppDatabase.instance;
-                        final tenancy = await db.penghuni.tenancyDetail(user.id);
-                        final items = tenancy == null ? <Barang>[] : await db.barang.list(user.id);
-                        return _BarangData(tenancy, items);
-                      },
-                      builder: (context, data) => data.tenancy == null ? const _NoAccess() : _content(data),
-                    ),
-            ),
-          ],
-        ),
+        child: user == null
+            ? _statusPage(const _NoAccess())
+            : DataLoader<_BarangData>(
+                deps: [user.id],
+                load: () async {
+                  final db = AppDatabase.instance;
+                  final tenancy = await db.penghuni.tenancyDetail(user.id);
+                  final items = tenancy == null ? <Barang>[] : await db.barang.list(user.id);
+                  return _BarangData(tenancy, items);
+                },
+                statusFrame: _statusPage,
+                builder: (context, data) => data.tenancy == null ? _statusPage(const _NoAccess()) : _content(data),
+              ),
       ),
       bottomNavigationBar: const RoleBottomNav(items: pencariNav, current: 2, horizontalPadding: false),
     );
   }
 
+  Widget _header() => PageHeader(
+        title: 'Daftar Barang',
+        subtitle: 'Catatan kecil barang di kamarmu.',
+        backLabel: 'Kembali ke Kos Saya',
+        onBack: () => Navigator.of(context).maybePop(),
+      );
+
+  /// Halaman tanpa daftar: memuat, error, atau belum terhubung.
+  Widget _statusPage(Widget child) => ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          _header(),
+          Padding(padding: EdgeInsets.symmetric(horizontal: gutter(context)), child: child),
+        ],
+      );
+
   Widget _content(_BarangData data) {
     final all = data.items;
-    final t = data.tenancy!;
     final q = _query.text.trim().toLowerCase();
     final results = all
         .where((b) =>
@@ -97,8 +97,42 @@ class _BarangListPageState extends State<BarangListPage> {
             (_condition.isEmpty || b.kondisi == _condition))
         .toList();
     final filtered = q.isNotEmpty || _category.isNotEmpty || _condition.isNotEmpty;
-    int units(List<Barang> list) => list.fold(0, (s, b) => s + b.jumlah);
+    final g = gutter(context);
 
+    // Item pertama = header, total, dan filter; item terakhir = catatan kaki.
+    return ListView.builder(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.only(bottom: 32),
+      itemCount: results.length + 2,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: g),
+              child: _controls(all, results, data.tenancy!, filtered: filtered),
+            ),
+          ]);
+        }
+        if (index == results.length + 1) {
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: g),
+            child: const FootNote('Catatan barang pribadi · Hanya terlihat oleh akunmu'),
+          );
+        }
+        final b = results[index - 1];
+        return Padding(
+          key: ValueKey(b.id),
+          padding: EdgeInsets.fromLTRB(g, 0, g, 10),
+          child: _BarangTile(barang: b),
+        );
+      },
+    );
+  }
+
+  /// Total barang, tombol tambah, pencarian, filter, dan pesan daftar kosong.
+  Widget _controls(List<Barang> all, List<Barang> results, TenancyDetail t, {required bool filtered}) {
+    int units(List<Barang> list) => list.fold(0, (s, b) => s + b.jumlah);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         padding: const EdgeInsets.all(20),
@@ -177,14 +211,7 @@ class _BarangListPageState extends State<BarangListPage> {
               ? 'Catatan barang pribadimu akan terkumpul di sini.'
               : 'Coba nama lain atau longgarkan filter kategori dan kondisinya.',
           action: all.isEmpty ? null : PillButton(label: 'Reset pencarian', height: 44, onPressed: _reset),
-        )
-      else
-        for (final b in results)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _BarangTile(barang: b),
-          ),
-      const FootNote('Catatan barang pribadi · Hanya terlihat oleh akunmu'),
+        ),
     ]);
   }
 }

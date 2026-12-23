@@ -8,6 +8,22 @@ import 'app_icon.dart';
 import 'common.dart';
 import 'sheet.dart';
 
+/// Memvalidasi form; bila ada yang salah, gulir ke isian pertama yang
+/// ditandai. Tombol simpan ada di footer, jadi pesannya bisa di luar layar.
+bool validateForm(GlobalKey<FormState> key) {
+  final errors = key.currentState?.validateGranularly();
+  if (errors == null) return false;
+  if (errors.isEmpty) return true;
+  double top(FormFieldState<Object?> field) =>
+      (field.context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
+  final first = errors.reduce((a, b) => top(a) <= top(b) ? a : b);
+  final still = MediaQuery.disableAnimationsOf(first.context);
+  Scrollable.ensureVisible(first.context,
+      alignment: .2, duration: still ? Duration.zero : const Duration(milliseconds: 250));
+  showToast('Periksa isian yang ditandai.');
+  return false;
+}
+
 /// Label 13 px dengan penanda wajib yang lebih redup.
 class FieldLabel extends StatelessWidget {
   const FieldLabel(this.text, {super.key, this.required = true, this.size = 13});
@@ -61,6 +77,7 @@ class AppTextField extends StatelessWidget {
     this.prefixText,
     this.helper,
     this.onChanged,
+    this.onSubmitted,
     this.enabled = true,
     this.obscure = false,
     this.suffix,
@@ -82,6 +99,9 @@ class AppTextField extends StatelessWidget {
   final String? helper;
   final Widget? helperWidget;
   final ValueChanged<String>? onChanged;
+
+  /// Dipanggil saat tombol Selesai pada keyboard ditekan.
+  final VoidCallback? onSubmitted;
   final bool enabled;
   final bool obscure;
   final Widget? suffix;
@@ -106,6 +126,7 @@ class AppTextField extends StatelessWidget {
           enabled: enabled,
           obscureText: obscure,
           onChanged: onChanged,
+          onFieldSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
           textInputAction: textInputAction ?? (maxLines > 1 ? TextInputAction.newline : TextInputAction.next),
           autofillHints: autofillHints,
           inputFormatters: [
@@ -135,11 +156,61 @@ class AppTextField extends StatelessWidget {
   }
 }
 
+/// Kotak nilai untuk field pilihan dan tanggal. Isinya sudah dibacakan oleh
+/// label `Semantics` field, jadi teksnya dikeluarkan dari pohon semantik.
+class _FieldBox extends StatelessWidget {
+  const _FieldBox({required this.text, required this.filled, required this.enabled, required this.hasError});
+  final String text;
+  final bool filled;
+  final bool enabled;
+  final bool hasError;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: enabled ? Colors.white : AppColors.muted,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(
+              color: hasError ? const Color(0xFF555555) : AppColors.border,
+              width: hasError ? 1.5 : 1,
+            ),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                text,
+                style: T.s(13.5,
+                    height: 24,
+                    color: !filled
+                        ? AppColors.subtle2
+                        : enabled
+                            ? AppColors.ink
+                            : AppColors.secondary),
+              ),
+            ),
+            if (enabled) const AppIcon('chevron', size: 16, color: AppColors.subtle),
+          ]),
+        ),
+      );
+}
+
 class SelectOption<V> {
   const SelectOption(this.value, this.label, {this.subtitle});
   final V value;
   final String label;
   final String? subtitle;
+}
+
+/// Memvalidasi ulang field terkontrol sesudah induknya dibangun dengan nilai
+/// baru. Validator membaca `value` milik widget; bila dijalankan langsung di
+/// callback, nilai lama yang diperiksa sehingga pesan error tidak hilang.
+void _revalidateAfterBuild(FormFieldState<Object?> state) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (state.mounted && state.hasError) state.validate();
+  });
 }
 
 /// Field pilihan terkontrol yang membuka bottom sheet.
@@ -155,7 +226,6 @@ class SelectField<V> extends StatelessWidget {
     this.enabled = true,
     this.helper,
     this.required = true,
-    this.sheetTitle,
     this.emptyMessage = 'Belum ada pilihan.',
   });
 
@@ -168,7 +238,6 @@ class SelectField<V> extends StatelessWidget {
   final bool enabled;
   final String? helper;
   final bool required;
-  final String? sheetTitle;
   final String emptyMessage;
 
   @override
@@ -197,43 +266,20 @@ class SelectField<V> extends StatelessWidget {
                     : () async {
                         final picked = await showAppSheet<SelectOption<V>>(
                           context,
-                          title: sheetTitle ?? label,
+                          title: label,
                           builder: (ctx) => _OptionList<V>(options: options, selected: value, emptyMessage: emptyMessage),
                         );
                         if (picked != null) {
                           onChanged(picked.value);
                           state.didChange(picked.value);
-                          if (state.hasError) state.validate();
+                          _revalidateAfterBuild(state);
                         }
                       },
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: enabled ? Colors.white : AppColors.muted,
-                    borderRadius: BorderRadius.circular(17),
-                    border: Border.all(
-                      color: hasError ? const Color(0xFF555555) : AppColors.border,
-                      width: hasError ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          current?.label ?? hint,
-                          style: T.s(13.5,
-                              height: 24,
-                              color: current == null
-                                  ? AppColors.subtle2
-                                  : enabled
-                                      ? AppColors.ink
-                                      : AppColors.secondary),
-                        ),
-                      ),
-                      if (enabled) const AppIcon('chevron', size: 16, color: AppColors.subtle),
-                    ],
-                  ),
+                child: _FieldBox(
+                  text: current?.label ?? hint,
+                  filled: current != null,
+                  enabled: enabled,
+                  hasError: hasError,
                 ),
               ),
             ),
@@ -345,6 +391,7 @@ class DateField extends StatelessWidget {
             const SizedBox(height: 8),
             Semantics(
               button: true,
+              enabled: enabled,
               label: '$label: ${value == null ? 'belum dipilih' : Fmt.date(value)}',
               child: InkWell(
                 borderRadius: BorderRadius.circular(17),
@@ -369,25 +416,14 @@ class DateField extends StatelessWidget {
                         if (picked != null) {
                           onChanged(Clock.dateKey(picked));
                           state.didChange(Clock.dateKey(picked));
-                          if (state.hasError) state.validate();
+                          _revalidateAfterBuild(state);
                         }
                       },
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: enabled ? Colors.white : AppColors.muted,
-                    borderRadius: BorderRadius.circular(17),
-                    border: Border.all(
-                        color: hasError ? const Color(0xFF555555) : AppColors.border, width: hasError ? 1.5 : 1),
-                  ),
-                  child: Row(children: [
-                    Expanded(
-                      child: Text(value == null ? 'Pilih tanggal' : Fmt.date(value),
-                          style: T.s(13.5, height: 24, color: value == null ? AppColors.subtle2 : AppColors.ink)),
-                    ),
-                    const AppIcon('chevron', size: 16, color: AppColors.subtle),
-                  ]),
+                child: _FieldBox(
+                  text: value == null ? 'Pilih tanggal' : Fmt.date(value),
+                  filled: value != null,
+                  enabled: enabled,
+                  hasError: hasError,
                 ),
               ),
             ),
@@ -459,15 +495,22 @@ class _MonthPickerState extends State<_MonthPicker> {
               Builder(builder: (context) {
                 final key = '$year-${m.toString().padLeft(2, '0')}';
                 final selected = key == widget.initial;
-                return Material(
-                  color: selected ? AppColors.inkStrong : Colors.white,
-                  shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.inkStrong : AppColors.border)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => Navigator.of(context).pop(key),
-                    child: Center(
-                      child: Text(_names[m - 1],
-                          style: T.s(13, weight: T.w500, color: selected ? Colors.white : AppColors.ink)),
+                return Semantics(
+                  button: true,
+                  selected: selected,
+                  label: Fmt.month(key),
+                  child: Material(
+                    color: selected ? AppColors.inkStrong : Colors.white,
+                    shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.inkStrong : AppColors.border)),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => Navigator.of(context).pop(key),
+                      child: ExcludeSemantics(
+                        child: Center(
+                          child: Text(_names[m - 1],
+                              style: T.s(13, weight: T.w500, color: selected ? Colors.white : AppColors.ink)),
+                        ),
+                      ),
                     ),
                   ),
                 );
@@ -475,55 +518,6 @@ class _MonthPickerState extends State<_MonthPicker> {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// Field bulan sewa terkontrol.
-class MonthField extends StatelessWidget {
-  const MonthField({super.key, required this.label, required this.value, required this.onChanged, this.validator});
-  final String label;
-  final String value;
-  final ValueChanged<String> onChanged;
-  final String? Function(String?)? validator;
-  @override
-  Widget build(BuildContext context) {
-    return FormField<String>(
-      validator: (_) => validator?.call(value),
-      builder: (state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FieldLabel(label),
-          const SizedBox(height: 8),
-          InkWell(
-            borderRadius: BorderRadius.circular(17),
-            onTap: () async {
-              final picked = await pickMonth(context, value, title: label);
-              if (picked != null) {
-                onChanged(picked);
-                state.didChange(picked);
-                if (state.hasError) state.validate();
-              }
-            },
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 52),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                    color: state.hasError ? const Color(0xFF555555) : AppColors.border,
-                    width: state.hasError ? 1.5 : 1),
-              ),
-              child: Row(children: [
-                Expanded(child: Text(Fmt.month(value), style: T.s(13.5, height: 24))),
-                const AppIcon('chevron', size: 16, color: AppColors.subtle),
-              ]),
-            ),
-          ),
-          if (state.hasError) ...[const SizedBox(height: 8), Text(state.errorText!, style: T.s(12, height: 20))],
-        ],
-      ),
     );
   }
 }
@@ -570,7 +564,7 @@ class KosPicker extends StatelessWidget {
                   child: Row(children: [
                     const AppIcon('house', size: 20, color: AppColors.secondary),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(current, style: T.s(13))),
+                    Expanded(child: ExcludeSemantics(child: Text(current, style: T.s(13)))),
                     const AppIcon('chevron', size: 16, color: AppColors.subtle),
                   ]),
                 ),

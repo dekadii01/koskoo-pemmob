@@ -9,6 +9,7 @@ import '../../utils/validators.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/sheet.dart';
 import 'auth_layout.dart';
 
 /// Registrasi pencari/pemilik (AUTH-1..4). Super Admin hanya dari seed.
@@ -39,6 +40,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
     setState(() => _error = null);
     if (!(_form.currentState?.validate() ?? false)) return;
@@ -51,7 +53,8 @@ class _RegisterPageState extends State<RegisterPage> {
         role: _role,
       );
       if (!mounted) return;
-      await AppScope.read(context).signIn(user);
+      final stored = await AppScope.read(context).signIn(user);
+      if (!stored) showToast('Kamu sudah masuk, tetapi sesi tidak tersimpan. Masuk lagi saat aplikasi dibuka kembali.');
     } on DataException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -158,6 +161,7 @@ class _RegisterPageState extends State<RegisterPage> {
               obscure: _obscure,
               maxLength: 64,
               textInputAction: TextInputAction.done,
+              onSubmitted: _submit,
               validator: (value) => (value ?? '') != _password.text ? 'Password belum sama.' : null,
             ),
             const SizedBox(height: 12),

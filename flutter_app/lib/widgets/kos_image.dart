@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
+import '../utils/photo_storage.dart';
 import 'app_icon.dart';
 
 /// Foto kos dari tiga sumber, dengan fallback bertingkat:
@@ -10,7 +11,7 @@ import 'app_icon.dart';
 /// 1. `asset:<kunci>` → `assets/images/kos-<kunci>.jpg` (foto seed paket,
 ///    tampil offline). Bila file belum ada di paket → URL ilustrasi yang sama
 ///    dengan prototipe → placeholder.
-/// 2. Path absolut → file foto unggahan di penyimpanan aplikasi.
+/// 2. Nama file → foto unggahan di penyimpanan aplikasi ([PhotoStorage]).
 /// 3. null → placeholder rumah monokrom.
 class KosImage extends StatelessWidget {
   const KosImage({super.key, required this.path, this.fit = BoxFit.cover, this.semanticLabel});
@@ -79,7 +80,7 @@ class KosImage extends StatelessWidget {
       );
     }
     return Image.file(
-      File(value),
+      File(PhotoStorage.resolve(value)),
       fit: fit,
       cacheWidth: cacheWidth,
       gaplessPlayback: true,

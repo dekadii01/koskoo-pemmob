@@ -238,7 +238,7 @@ void _showUser(BuildContext context, UserSummary summary) {
               fontSize: 12,
               onPressed: () {
                 Navigator.of(ctx).pop();
-                _toggle(context, u);
+                _toggle(context, summary);
               },
             ),
           ),
@@ -268,7 +268,12 @@ void _showUser(BuildContext context, UserSummary summary) {
   );
 }
 
-Future<void> _toggle(BuildContext context, AppUser u) async {
+Future<void> _toggle(BuildContext context, UserSummary summary) async {
+  final u = summary.user;
+  final affected = [
+    if (summary.activeResidents > 0) '${summary.activeResidents} penghuni aktif',
+    if (summary.reservations > 0) '${summary.reservations} reservasi',
+  ].join(' dan ');
   final admin = AppScope.read(context).user!;
   final ok = await showConfirmSheet(
     context,
@@ -276,6 +281,7 @@ Future<void> _toggle(BuildContext context, AppUser u) async {
     object: SheetObjectCard(title: u.nama, subtitle: u.email),
     message: u.isActive
         ? 'Akun tidak dapat masuk dan sesi lamanya tidak lagi berlaku. Untuk pemilik, kosnya tidak ditampilkan di pencarian selama akun nonaktif.'
+            '${affected.isEmpty ? '' : ' Pemilik ini masih mengelola $affected; check-in, check-out, dan pembayarannya tidak dapat dicatat sampai akun aktif kembali.'}'
         : 'Akun akan aktif kembali. Status verifikasi pemilik tetap mengikuti hasil tinjauan admin.',
     confirmLabel: u.isActive ? 'Nonaktifkan' : 'Aktifkan',
   );
@@ -295,7 +301,7 @@ Future<void> _delete(BuildContext context, UserSummary summary) async {
     title: 'Hapus pengguna?',
     object: SheetObjectCard(title: u.nama, subtitle: u.email),
     message: u.isPencari
-        ? 'Akun dihapus beserta favorit dan ulasannya. Hubungan akun ke penghuni dilepas; riwayat penghuni, pembayaran, dan barang tetap tersimpan, dan kamar tidak otomatis kosong. Tindakan ini tidak dapat dibatalkan.'
+        ? 'Akun dihapus beserta favorit, ulasan, dan riwayat pengajuan sewanya. Hubungan akun ke penghuni dilepas; riwayat penghuni, pembayaran, dan barang tetap tersimpan, dan kamar tidak otomatis kosong. Tindakan ini tidak dapat dibatalkan.'
         : 'Akun dihapus dari daftar pengguna. Tindakan ini tidak dapat dibatalkan.',
     confirmLabel: 'Ya, Hapus',
   );

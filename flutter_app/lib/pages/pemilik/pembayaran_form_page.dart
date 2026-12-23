@@ -8,6 +8,7 @@ import '../../database/pembayaran_dao.dart';
 import '../../models/kos.dart';
 import '../../models/pembayaran.dart';
 import '../../models/penghuni.dart';
+import '../../models/tagihan.dart';
 import '../../utils/clock.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
@@ -15,14 +16,15 @@ import '../../widgets/actions.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/form_guard.dart';
 import '../../widgets/sheet.dart';
 
 class _PayFormData {
-  const _PayFormData(this.kos, this.people, this.payment, this.unpaidIds);
+  const _PayFormData(this.kos, this.people, this.payment, this.bills);
   final List<OwnedKos> kos;
   final List<Penghuni> people;
   final Pembayaran? payment;
-  final Set<int> unpaidIds;
+  final List<Tagihan> bills;
 }
 
 /// Form Pembayaran (BYR-1..3, BYR-6..8): kos/penghuni, bulan sewa YYYY-MM,
@@ -45,8 +47,8 @@ class PembayaranFormPage extends StatelessWidget {
       load: () async {
         final db = AppDatabase.instance;
         final payment = editing ? await db.pembayaran.getOwned(user.id, pembayaranId!) : null;
-        final unpaid = prefillPenghuniId != null ? (await db.pembayaran.unpaid(user.id)).map((p) => p.id).toSet() : <int>{};
-        return _PayFormData(await db.kos.listOwned(user.id), await db.penghuni.listForOwner(user.id), payment, unpaid);
+        final bills = await db.tagihan.list(user.id, owner: true);
+        return _PayFormData(await db.kos.listOwned(user.id), await db.penghuni.listForOwner(user.id), payment, bills);
       },
       loading: const Scaffold(body: LoadingView()),
       deniedBuilder: (context, error) => _unavailable(context, editing, 'Pembayaran tidak tersedia.', error.message),
@@ -57,16 +59,12 @@ class PembayaranFormPage extends StatelessWidget {
         if (data.people.isEmpty) {
           return _unavailable(context, editing, 'Belum ada penghuni tercatat.', 'Tambahkan penghuni terlebih dahulu sebelum mencatat pembayaran.');
         }
-        if (prefillPenghuniId != null && !data.unpaidIds.contains(prefillPenghuniId)) {
-          return _unavailable(context, editing, 'Periksa daftar terbaru.',
-              'Penghuni ini tidak ada dalam daftar belum bayar bulan ini. Pembayarannya mungkin sudah tercatat atau status penghuninya berubah.');
-        }
         return _PayForm(
           userId: user.id,
           data: data,
           initialKos: data.payment?.kosId ?? kosId,
           prefill: prefillPenghuniId,
-          initialMonth: data.payment?.bulan ?? (prefillPenghuniId != null ? Clock.currentMonth() : (initialMonth ?? Clock.currentMonth())),
+          initialMonth: data.payment?.bulan ?? initialMonth,
         );
       },
     );
@@ -97,7 +95,7 @@ class _PayForm extends StatefulWidget {
   final _PayFormData data;
   final int? initialKos;
   final int? prefill;
-  final String initialMonth;
+  final String? initialMonth;
   @override
   State<_PayForm> createState() => _PayFormState();
 }
@@ -109,16 +107,21 @@ class _PayFormState extends State<_PayForm> {
 
   late int? _kosId = widget.initialKos ?? (widget.data.kos.length == 1 ? widget.data.kos.first.kos.id : null);
   late int? _penghuniId = _payment?.penghuniId ?? widget.prefill ?? _defaultResident(_kosId);
-  late String _month = widget.initialMonth;
+  late String? _month = _monthFor(_penghuniId, widget.initialMonth);
   late String? _date = _payment?.tanggalBayar ?? Clock.today();
   late final _amount = TextEditingController(text: _payment?.jumlah.toString() ?? _priceOf(_penghuniId)?.toString() ?? '');
   String? _dupError;
   bool _saving = false;
   bool _submitted = false;
 
+  /// Isi form saat dibuka, untuk mengenali perubahan yang belum disimpan.
+  late final String _initial;
+  String _snapshot() => [_kosId, _penghuniId, _month, _date, _amount.text].join('\n');
+
   @override
   void initState() {
     super.initState();
+    _initial = _snapshot();
     _checkDuplicate();
   }
 
@@ -143,20 +146,32 @@ class _PayFormState extends State<_PayForm> {
   }
 
   int? _priceOf(int? penghuniId) {
-    for (final p in widget.data.people) {
-      if (p.id == penghuniId) return p.harga;
+    for (final bill in widget.data.bills) {
+      if (bill.penghuniId == penghuniId && bill.bulan == _month) return bill.jumlah;
     }
     return null;
   }
 
+  /// Periode yang masih bisa dicatat: [preferred] bila termasuk, selain itu
+  /// yang paling lama belum dibayar. Null bila semuanya sudah tercatat.
+  String? _monthFor(int? penghuniId, String? preferred) {
+    final open = widget.data.bills
+        .where((b) => b.penghuniId == penghuniId && (b.pembayaranId == null ? b.sisa > 0 : b.pembayaranId == _payment?.id))
+        .toList()
+      ..sort((a, b) => a.mulai.compareTo(b.mulai));
+    if (open.any((b) => b.bulan == preferred)) return preferred;
+    return open.isEmpty ? null : open.first.bulan;
+  }
+
   Future<void> _checkDuplicate() async {
     final id = _penghuniId;
-    if (id == null || V.month(_month) != null) {
+    final requestedMonth = _month;
+    if (id == null || requestedMonth == null) {
       if (_dupError != null) setState(() => _dupError = null);
       return;
     }
-    final exists = await AppDatabase.instance.pembayaran.exists(widget.userId, id, _month, exceptId: _payment?.id);
-    if (!mounted) return;
+    final exists = await AppDatabase.instance.pembayaran.exists(widget.userId, id, requestedMonth, exceptId: _payment?.id);
+    if (!mounted || id != _penghuniId || requestedMonth != _month) return;
     setState(() => _dupError = exists ? 'Penghuni ini sudah memiliki pembayaran untuk bulan tersebut. Ubah catatan yang sudah ada.' : null);
     if (_submitted) _form.currentState?.validate();
   }
@@ -164,8 +179,7 @@ class _PayFormState extends State<_PayForm> {
   void _onResidentChanged(int? id) {
     setState(() {
       _penghuniId = id;
-      // Nominal awal mengikuti harga kamar; saat edit hanya berubah bila
-      // penghuni diganti (BYR-3).
+      _month = _monthFor(id, _month ?? widget.initialMonth);
       final price = _priceOf(id);
       _amount.text = price?.toString() ?? '';
     });
@@ -174,11 +188,11 @@ class _PayFormState extends State<_PayForm> {
 
   Future<void> _save() async {
     setState(() => _submitted = true);
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!validateForm(_form)) return;
     setState(() => _saving = true);
     final input = PembayaranInput(
       penghuniId: _penghuniId!,
-      bulan: _month,
+      bulan: _month!,
       jumlah: int.parse(_amount.text.trim()),
       tanggalBayar: _date!,
     );
@@ -206,7 +220,10 @@ class _PayFormState extends State<_PayForm> {
     final g = gutter(context);
     final people = _peopleOf(_kosId);
     final amount = int.tryParse(_amount.text.trim());
-    return Scaffold(
+    return FormGuard(
+      isDirty: () => _snapshot() != _initial,
+      saving: _saving,
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
@@ -228,7 +245,7 @@ class _PayFormState extends State<_PayForm> {
                   IntroCard(
                     icon: 'receipt',
                     title: _editing ? 'Perbarui catatan sewanya.' : 'Catat yang sudah diterima.',
-                    message: 'Satu pembayaran untuk setiap penghuni dan bulan sewa.',
+                    message: 'Isi total uang yang sudah diterima untuk periode ini. Jika dicicil, ubah total pada catatan yang sama. Nominal tagihan mengikuti kontrak, bukan harga kamar terbaru.',
                   ),
                   const SizedBox(height: 24),
                   SelectField<int>(
@@ -266,12 +283,25 @@ class _PayFormState extends State<_PayForm> {
                   const SizedBox(height: 24),
                   Text('Rincian sewa', style: T.section()),
                   const SizedBox(height: 20),
-                  MonthField(
-                    label: 'Bulan sewa',
+                  SelectField<String>(
+                    label: 'Periode tagihan',
                     value: _month,
-                    validator: (v) => V.month(v) ?? _dupError,
+                    hint: 'Pilih periode',
+                    helper: _penghuniId != null && _monthFor(_penghuniId, _month) == null
+                        ? 'Semua tagihan penghuni ini sudah punya catatan. Untuk cicilan, ubah catatan yang sudah ada.'
+                        : null,
+                    options: [for (final t in widget.data.bills.where((b) => b.penghuniId == _penghuniId))
+                      SelectOption(t.bulan, '${Fmt.date(t.mulai)} – ${Fmt.date(t.selesai)}',
+                        subtitle: '${Fmt.rupiah(t.jumlah)} · ${t.status}')],
+                    emptyMessage: 'Belum ada tagihan untuk penghuni ini.',
+                    validator: (v) => !widget.data.bills.any((b) => b.penghuniId == _penghuniId && b.bulan == v)
+                        ? 'Pilih periode tagihan yang tersedia.' : _dupError,
                     onChanged: (v) {
-                      setState(() => _month = v);
+                      if (v == null) return;
+                      setState(() {
+                        _month = v;
+                        _amount.text = _priceOf(_penghuniId)?.toString() ?? '';
+                      });
                       _checkDuplicate();
                     },
                   ),
@@ -294,10 +324,15 @@ class _PayFormState extends State<_PayForm> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text('Nominal awal mengikuti harga kamar. Sesuaikan dengan pembayaran yang diterima.',
+                      Text('Nominal awal mengikuti tagihan periode. Isi total yang sudah diterima, termasuk cicilan sebelumnya.',
                           style: T.s(11, color: AppColors.subtle, height: 22)),
                     ]),
-                    validator: (v) => V.rupiah(v),
+                    validator: (v) {
+                      final error = V.rupiah(v);
+                      final bill = _priceOf(_penghuniId);
+                      if (error != null || bill == null || int.parse(v!.trim()) <= bill) return error;
+                      return 'Maksimal ${Fmt.rupiah(bill)}, sesuai tagihan periode ini.';
+                    },
                   ),
                   const SizedBox(height: 20),
                   DateField(
@@ -335,6 +370,7 @@ class _PayFormState extends State<_PayForm> {
           ),
         ),
       ]),
+      ),
     );
   }
 }

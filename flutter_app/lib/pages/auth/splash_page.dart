@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 import '../../app/app_state.dart';
 import '../../app/root_gate.dart';
 import '../../app/theme.dart';
+import '../../database/app_exception.dart';
 import '../../database/db_helper.dart';
-import '../../widgets/app_icon.dart';
+import '../../utils/photo_storage.dart';
 import '../../widgets/common.dart';
 
 /// Splash Koswata (AUTH-9) dengan animasi pembuka bertahap.
@@ -74,11 +75,18 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     });
     try {
       await AppDatabase.open();
+      try {
+        await PhotoStorage.init();
+      } catch (_) {
+        // Foto unggahan memakai gambar pengganti; aplikasi tetap bisa dibuka.
+      }
       if (!mounted) return;
       await AppScope.read(context).restoreSession();
       if (!mounted) return;
       _ready = true;
       _maybeFinish();
+    } on DatabaseTooNew catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _error =
@@ -126,82 +134,87 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
               opacity: 1 - out,
               child: Transform.scale(
                 scale: 1 + .12 * out,
-                child: Padding(
+                child: _scrollable(Padding(
                   padding: EdgeInsets.symmetric(horizontal: gutter(context)),
-                  child: Column(
-                    children: [
-                      const Spacer(flex: 3),
-                      Semantics(
-                        label: 'Koswata',
-                        child: Opacity(
-                          opacity: markFade,
-                          child: Transform.scale(
-                            scale: .55 + .45 * mark,
-                            child: Container(
-                              width: 88,
-                              height: 88,
-                              decoration: const BoxDecoration(color: AppColors.inkStrong, shape: BoxShape.circle),
-                              child: CustomPaint(painter: _HousePainter(house)),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      ExcludeSemantics(child: _wordmark()),
-                      const SizedBox(height: 6),
-                      Opacity(
-                        opacity: tagline,
-                        child: Transform.translate(
-                          offset: Offset(0, 8 * (1 - tagline)),
-                          child: Text('Tempat pulang. Awal cerita.',
-                              style: T.s(13, color: AppColors.inkMuted, height: 20)),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      SizedBox(
-                        height: 3,
-                        width: 56,
-                        child: AnimatedOpacity(
-                          opacity: _slow && _error == null ? 1 : 0,
-                          duration: const Duration(milliseconds: 250),
-                          child: Semantics(
-                            label: 'Menyiapkan aplikasi',
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(99),
-                              child: const LinearProgressIndicator(
-                                minHeight: 3,
-                                backgroundColor: AppColors.soft,
-                                color: AppColors.inkStrong,
+                  // Selebar layar; tanpa ini kolom menyusut dan menempel ke kiri.
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (_error == null) const Spacer(flex: 3) else const SizedBox.shrink(),
+                        Column(mainAxisSize: MainAxisSize.min, children: [
+                          Semantics(
+                            label: 'Koswata',
+                            child: Opacity(
+                              opacity: markFade,
+                              child: Transform.scale(
+                                scale: .55 + .45 * mark,
+                                child: Container(
+                                  width: 88,
+                                  height: 88,
+                                  decoration: const BoxDecoration(color: AppColors.inkStrong, shape: BoxShape.circle),
+                                  child: CustomPaint(painter: _HousePainter(house)),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 16),
-                        EmptyState(
-                          icon: 'bell',
-                          title: 'Belum bisa dibuka.',
-                          message: _error!,
-                          action: PillButton(label: 'Coba lagi', onPressed: _init),
+                          const SizedBox(height: 24),
+                          ExcludeSemantics(child: _wordmark()),
+                          const SizedBox(height: 6),
+                          Opacity(
+                            opacity: tagline,
+                            child: Transform.translate(
+                              offset: Offset(0, 8 * (1 - tagline)),
+                              child: Text('Tempat pulang. Awal cerita.',
+                                  style: T.s(13, color: AppColors.inkMuted, height: 20)),
+                            ),
+                          ),
+                          const SizedBox(height: 32),
+                          SizedBox(
+                            height: 3,
+                            width: 56,
+                            child: AnimatedOpacity(
+                              opacity: _slow && _error == null ? 1 : 0,
+                              duration: const Duration(milliseconds: 250),
+                              child: Semantics(
+                                label: 'Menyiapkan aplikasi',
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(99),
+                                  child: const LinearProgressIndicator(
+                                    minHeight: 3,
+                                    backgroundColor: AppColors.soft,
+                                    color: AppColors.inkStrong,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 16),
+                            EmptyState(
+                              icon: 'bell',
+                              title: 'Belum bisa dibuka.',
+                              message: _error!,
+                              action: PillButton(label: 'Coba lagi', onPressed: _init),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                        ]),
+                        if (_error == null) const Spacer(flex: 4),
+                        Opacity(
+                          opacity: tagline,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Text('Kos Bali · Data tersimpan di perangkat',
+                                textAlign: TextAlign.center,
+                                style: T.s(10, color: AppColors.faint, height: 16)),
+                          ),
                         ),
                       ],
-                      const Spacer(flex: 4),
-                      Opacity(
-                        opacity: tagline,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            const AppIcon('spark', size: 14, color: AppColors.subtle2, strokeWidth: 1.2),
-                            const SizedBox(width: 6),
-                            Text('Kos Bali · Data tersimpan di perangkat',
-                                style: T.s(10, color: AppColors.faint, height: 16)),
-                          ]),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                )),
               ),
             );
           },
@@ -209,6 +222,20 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
       ),
     );
   }
+
+  /// Pesan gagal bisa lebih tinggi dari layar (teks besar, lanskap), jadi
+  /// halaman dapat digulir selama pesan itu tampil. `Spacer` tidak dipakai saat
+  /// itu karena tinggi di dalam gulungan tidak berbatas.
+  Widget _scrollable(Widget child) => _error == null
+      ? child
+      : LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: child,
+            ),
+          ),
+        );
 
   /// Huruf "Koswata" naik dan muncul satu per satu (jeda 50 ms per huruf).
   Widget _wordmark() {

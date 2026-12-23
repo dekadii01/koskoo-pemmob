@@ -238,8 +238,39 @@ Future<void> showOwnerApplication(BuildContext context, UserSummary summary) {
           ),
         ]),
       ],
+      if (u.statusVerifikasi == Verification.rejected) ...[
+        const SizedBox(height: 20),
+        PillButton(
+          label: 'Tinjau ulang',
+          variant: PillVariant.secondary,
+          expand: true,
+          onPressed: () {
+            Navigator.of(ctx).pop();
+            _reopen(context, u);
+          },
+        ),
+      ],
     ]),
   );
+}
+
+/// Pemilik yang ditolak dikembalikan ke antrean agar bisa diputuskan lagi.
+Future<void> _reopen(BuildContext context, AppUser owner) async {
+  final admin = AppScope.read(context).user!;
+  final ok = await showConfirmSheet(
+    context,
+    title: 'Tinjau ulang pemilik?',
+    object: SheetObjectCard(title: owner.nama, subtitle: owner.email),
+    message: 'Pengajuan kembali ke status Menunggu dan catatan penolakan sebelumnya dihapus. '
+        'Kosnya baru tampil di pencarian setelah kamu menyetujuinya.',
+    confirmLabel: 'Tinjau ulang',
+  );
+  if (!ok || !context.mounted) return;
+  await runAction(context, () async {
+    await AppDatabase.instance.users.reopenOwner(admin.id, owner.id);
+    if (context.mounted) AppScope.read(context).bump();
+    showToast('Pengajuan kembali menunggu keputusan.');
+  });
 }
 
 Future<void> _decide(BuildContext context, AppUser owner, {required bool approve}) async {

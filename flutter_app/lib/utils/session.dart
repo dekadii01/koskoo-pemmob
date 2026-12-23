@@ -14,11 +14,11 @@ class SessionStore {
 
   static Future<void> write(int userId) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_key, userId);
+    if (!await prefs.setInt(_key, userId)) throw StateError('Sesi tidak tersimpan.');
   }
 
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_key);
+    if (!await prefs.remove(_key)) throw StateError('Sesi tidak terhapus.');
   }
 }

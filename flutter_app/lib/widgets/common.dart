@@ -80,7 +80,11 @@ class PillButton extends StatelessWidget {
             onTap: enabled ? onPressed : null,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height, minWidth: 44),
-              child: Padding(padding: padding, child: Center(widthFactor: expand ? null : 1, heightFactor: 1, child: content)),
+              child: Padding(padding: padding, child: Center(
+                widthFactor: expand ? null : 1,
+                heightFactor: 1,
+                child: ExcludeSemantics(excluding: semanticLabel != null, child: content),
+              )),
             ),
           ),
         ),
@@ -117,17 +121,21 @@ class CircleIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      enabled: onPressed != null,
       label: label,
-      child: Material(
-        color: background,
-        shape: CircleBorder(side: border == null ? BorderSide.none : BorderSide(color: border!)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Center(child: AppIcon(icon, size: iconSize, color: foreground, filled: filled)),
+      child: Opacity(
+        opacity: onPressed == null ? .4 : 1,
+        child: Material(
+          color: background,
+          shape: CircleBorder(side: border == null ? BorderSide.none : BorderSide(color: border!)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Center(child: AppIcon(icon, size: iconSize, color: foreground, filled: filled)),
+            ),
           ),
         ),
       ),
@@ -395,10 +403,9 @@ class InitialsAvatar extends StatelessWidget {
 
 /// Baris label–nilai (dt/dd).
 class InfoRow extends StatelessWidget {
-  const InfoRow({super.key, required this.label, required this.value, this.valueWidget, this.fontSize = 12});
+  const InfoRow({super.key, required this.label, required this.value, this.fontSize = 12});
   final String label;
   final String value;
-  final Widget? valueWidget;
   final double fontSize;
   @override
   Widget build(BuildContext context) => Row(
@@ -407,8 +414,7 @@ class InfoRow extends StatelessWidget {
           Text(label, style: T.s(fontSize, color: AppColors.subtle, height: 20)),
           const SizedBox(width: 20),
           Expanded(
-            child: valueWidget ??
-                Text(value, textAlign: TextAlign.right, style: T.s(fontSize, height: 20)),
+            child: Text(value, textAlign: TextAlign.right, style: T.s(fontSize, height: 20)),
           ),
         ],
       );
@@ -422,13 +428,11 @@ class SearchField extends StatelessWidget {
     required this.hint,
     required this.onChanged,
     this.filled = false,
-    this.focusNode,
   });
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
   final bool filled;
-  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +442,6 @@ class SearchField extends StatelessWidget {
     );
     return TextField(
       controller: controller,
-      focusNode: focusNode,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       style: T.s(13.5, height: 24),

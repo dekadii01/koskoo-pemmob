@@ -7,7 +7,6 @@ import '../../database/penghuni_dao.dart';
 import '../../models/ulasan.dart';
 import '../../models/user.dart';
 import '../../utils/formatters.dart';
-import '../../widgets/actions.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
@@ -15,6 +14,7 @@ import '../../widgets/kos_image.dart';
 import '../../widgets/sheet.dart';
 import '../auth/register_page.dart';
 import '../pencari/detail_kos_page.dart';
+import '../pencari/detail_reviews.dart';
 
 /// Profil semua role (+ logout). Tombol demo lintas role HTML diganti sesi
 /// akun sungguhan.
@@ -151,7 +151,7 @@ class ProfilPage extends StatelessWidget {
           onPressed: () => _confirmLogout(context),
         ),
         const SizedBox(height: 16),
-        Text('Koswata · Versi 0.1\nData tersimpan lokal di perangkat ini.',
+        Text('Koswata · Versi 0.2\nData tersimpan lokal di perangkat ini.',
             textAlign: TextAlign.center, style: T.s(10, color: AppColors.faint, height: 20)),
       ];
 
@@ -163,7 +163,7 @@ class ProfilPage extends StatelessWidget {
             const SizedBox(height: 12),
             _linkRow('chat', 'Bantuan singkat', () => _help(context)),
             const Divider(color: AppColors.soft2),
-            _linkRow('spark', 'Tentang Koswata', () => _about(context)),
+            _linkRow('house', 'Tentang Koswata', () => _about(context)),
           ]),
         ),
       ];
@@ -187,8 +187,8 @@ class ProfilPage extends StatelessWidget {
         builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final (q, a) in const [
             ('Bagaimana menyimpan kos?', 'Ketuk ikon hati di kartu atau detail kos. Pilihanmu dapat dilihat dari menu Favorit.'),
-            ('Ingin menanyakan kamar?', 'Buka detail kos, pilih kamar kosong, lalu hubungi pengelola lewat WhatsApp.'),
-            ('Akun belum terhubung ke kos?', 'Minta pemilik menghubungkan akunmu ke data penghuni aktif. Role akun tetap pencari kos.'),
+            ('Ingin menanyakan kamar?', 'Buka detail kos dan pilih kamar kosong. Ketuk Ajukan Sewa untuk mengajukan, atau tanya dulu lewat WhatsApp.'),
+            ('Akun belum terhubung ke kos?', 'Akun terhubung otomatis saat check-in dari pengajuan sewa. Penghuni lama dapat meminta pemilik menghubungkan akunnya. Role akun tetap pencari kos.'),
             ('Akun pemilik menunggu verifikasi?', 'Kamu tetap dapat mencatat kos. Kos tampil di pencarian setelah Super Admin menyetujui akunmu.'),
           ]) ...[
             Text(q, style: T.s(13, weight: T.w600, color: Colors.black, height: 24)),
@@ -209,7 +209,7 @@ class ProfilPage extends StatelessWidget {
           Text('Data tersimpan di perangkat ini (SQLite). Peta dan WhatsApp memerlukan koneksi internet.',
               style: T.s(12, color: AppColors.inkMuted, height: 24)),
           const SizedBox(height: 20),
-          Text('Versi 0.1 · Flutter native', style: T.s(11, color: AppColors.subtle2)),
+          Text('Versi 0.2 · Flutter native', style: T.s(11, color: AppColors.subtle2)),
         ]),
       );
 
@@ -383,10 +383,12 @@ class _PencariSummary extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(20),
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailKosPage(kosId: r.kosId)));
-                        },
+                        onTap: r.kosPublik
+                            ? () {
+                                Navigator.of(ctx).pop();
+                                Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailKosPage(kosId: r.kosId)));
+                              }
+                            : null,
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -399,7 +401,28 @@ class _PencariSummary extends StatelessWidget {
                             const SizedBox(height: 8),
                             Text(r.komentar, style: T.body()),
                             const SizedBox(height: 12),
-                            Text('Buka detail untuk mengubah ulasan', style: T.s(11, color: AppColors.subtle)),
+                            if (r.kosPublik)
+                              Text('Buka detail untuk mengubah ulasan', style: T.s(11, color: AppColors.subtle))
+                            else ...[
+                              Text('Kos ini sedang tidak tampil di pencarian.', style: T.s(11, color: AppColors.subtle)),
+                              Row(children: [
+                                TextLink(
+                                  label: 'Ubah ulasan',
+                                  onTap: () {
+                                    Navigator.of(ctx).pop();
+                                    editReview(context, userId: r.userId, kosId: r.kosId, kosNama: r.kosNama, own: r);
+                                  },
+                                ),
+                                const SizedBox(width: 12),
+                                TextLink(
+                                  label: 'Hapus ulasan',
+                                  onTap: () {
+                                    Navigator.of(ctx).pop();
+                                    confirmDeleteReview(context, userId: r.userId, kosId: r.kosId, kosNama: r.kosNama);
+                                  },
+                                ),
+                              ]),
+                            ],
                           ]),
                         ),
                       ),

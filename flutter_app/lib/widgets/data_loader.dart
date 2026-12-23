@@ -8,7 +8,7 @@ import 'common.dart';
 /// Memuat data dari repository dan memuat ulang otomatis setiap kali
 /// [AppState.version] berubah (setelah mutasi di mana pun). Menangani
 /// loading, error + coba lagi, dan akses ditolak.
-class DataLoader<T> extends StatefulWidget {
+class DataLoader<Result> extends StatefulWidget {
   const DataLoader({
     super.key,
     required this.load,
@@ -16,39 +16,52 @@ class DataLoader<T> extends StatefulWidget {
     this.deps = const [],
     this.deniedBuilder,
     this.loading,
+    this.statusFrame,
+    this.keepOnDepsChange = false,
   });
 
-  final Future<T> Function() load;
-  final Widget Function(BuildContext context, T data) builder;
+  final Future<Result> Function() load;
+  final Widget Function(BuildContext context, Result data) builder;
 
   /// Nilai lain yang memicu muat ulang ketika berubah (mis. filter kos).
   final List<Object?> deps;
   final Widget Function(BuildContext context, DataException error)? deniedBuilder;
   final Widget? loading;
 
+  /// Membungkus tampilan memuat/error bawaan, mis. agar header halaman tetap
+  /// ada ketika [builder] mengembalikan seluruh isi halaman.
+  final Widget Function(Widget child)? statusFrame;
+
+  /// Pertahankan isi lama saat [deps] berubah agar posisi gulir tidak hilang.
+  /// [builder] wajib menandai sendiri bagian yang belum sesuai [deps] baru.
+  final bool keepOnDepsChange;
+
   @override
-  State<DataLoader<T>> createState() => _DataLoaderState<T>();
+  State<DataLoader<Result>> createState() => _DataLoaderState<Result>();
 }
 
-class _DataLoaderState<T> extends State<DataLoader<T>> {
-  Future<T>? _future;
+class _DataLoaderState<Result> extends State<DataLoader<Result>> {
+  Future<Result>? _future;
   int _version = -1;
-  T? _last;
+  Result? _last;
+  int _generation = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final version = AppScope.of(context).version;
+    // Tab yang tersembunyi baru memuat ulang ketika dibuka.
+    if (_future != null && !TabVisibility.of(context)) return;
     if (version != _version) {
       _version = version;
-      _start();
+      _start(retain: true);
     }
   }
 
   @override
-  void didUpdateWidget(covariant DataLoader<T> oldWidget) {
+  void didUpdateWidget(covariant DataLoader<Result> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_sameDeps(oldWidget.deps, widget.deps)) _start();
+    if (!_sameDeps(oldWidget.deps, widget.deps)) _start(retain: widget.keepOnDepsChange);
   }
 
   bool _sameDeps(List<Object?> a, List<Object?> b) {
@@ -60,20 +73,32 @@ class _DataLoaderState<T> extends State<DataLoader<T>> {
   }
 
   /// Memulai pemuatan tanpa setState (dipanggil sebelum build berikutnya).
-  void _start() {
+  void _start({bool retain = false}) {
+    if (!retain) _last = null;
+    final generation = ++_generation;
     _future = widget.load().then((value) {
-      _last = value;
+      if (generation == _generation) _last = value;
       return value;
     });
   }
 
-  void _reload() => setState(_start);
+  Widget _framed(Widget child) => widget.statusFrame?.call(child) ?? child;
+
+  void _reload() => setState(() => _start(retain: true));
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<T>(
+    return FutureBuilder<Result>(
       future: _future,
       builder: (context, snapshot) {
+        // Diperiksa lebih dulu: FutureBuilder mempertahankan error lama selama
+        // pemuatan ulang, sehingga "Coba lagi" tampak tidak bereaksi.
+        if (snapshot.connectionState != ConnectionState.done) {
+          // Saat memuat ulang, tampilkan data terakhir agar tidak berkedip.
+          final last = _last;
+          if (last != null) return widget.builder(context, last);
+          return _framed(widget.loading ?? const LoadingView());
+        }
         if (snapshot.hasError) {
           final error = snapshot.error;
           if (error is SessionInvalid) {
@@ -84,21 +109,28 @@ class _DataLoaderState<T> extends State<DataLoader<T>> {
           if (error is DataException && widget.deniedBuilder != null) {
             return widget.deniedBuilder!(context, error);
           }
-          return ErrorView(
+          return _framed(ErrorView(
             message: error is DataException ? error.message : 'Data belum dapat dimuat. Coba lagi.',
             onRetry: _reload,
-          );
+          ));
         }
-        if (snapshot.connectionState != ConnectionState.done) {
-          // Saat memuat ulang, tampilkan data terakhir agar tidak berkedip.
-          final last = _last;
-          if (last != null) return widget.builder(context, last);
-          return widget.loading ?? const LoadingView();
-        }
-        return widget.builder(context, snapshot.data as T);
+        return widget.builder(context, snapshot.data as Result);
       },
     );
   }
+}
+
+/// Menandai apakah sebuah tab di dalam `IndexedStack` sedang tampil, agar
+/// [DataLoader] di tab tersembunyi menunda pemuatan ulang.
+class TabVisibility extends InheritedWidget {
+  const TabVisibility({super.key, required this.visible, required super.child});
+  final bool visible;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TabVisibility>()?.visible ?? true;
+
+  @override
+  bool updateShouldNotify(TabVisibility oldWidget) => visible != oldWidget.visible;
 }
 
 class LoadingView extends StatelessWidget {

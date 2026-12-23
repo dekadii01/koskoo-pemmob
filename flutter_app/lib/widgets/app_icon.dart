@@ -30,7 +30,6 @@ class AppIcon extends StatelessWidget {
     'bell': '<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5l-2 3Zm4 4h6"/>',
     'search': '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
     'list': '<path d="M3 3h18M3 21h18"/><rect x="5" y="9" width="14" height="6" rx="2"/>',
-    'spark': '<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8m0-12.8L5.6 18.4"/>',
     'check': '<path d="m5 12 4 4L19 6"/>',
     'bed': '<path d="M3 18V7m18 11V7M3 15h18M3 10h18v5M6 10V6h12v4M3 18v3m18-3v3"/>',
     'bath': '<path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-3Zm2 0V5a3 3 0 0 1 6 0M6 20v2m12-2v2m-8-17h3"/>',
@@ -60,12 +59,9 @@ class AppIcon extends StatelessWidget {
     'close': '<path d="m6 6 12 12M6 18 18 6"/>',
     'eye': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     'eye-off': '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
-    'trash': '<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/>',
-    'camera': '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
-    'image': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/>',
   };
 
-  static const _roundCaps = {'kos-putra', 'kos-putri', 'kos-campur', 'eye', 'eye-off', 'trash', 'camera', 'image'};
+  static const _roundCaps = {'kos-putra', 'kos-putri', 'kos-campur', 'eye', 'eye-off'};
 
   static String _hex(Color c) {
     final argb = c.toARGB32();
@@ -77,7 +73,7 @@ class AppIcon extends StatelessWidget {
     final resolved = color ?? IconTheme.of(context).color ?? const Color(0xFF181818);
     final hex = _hex(resolved);
     final opacity = resolved.a;
-    final body = _symbols[name] ?? _symbols['spark']!;
+    final body = _symbols[name] ?? _symbols['house']!;
     final caps = _roundCaps.contains(name) ? ' stroke-linecap="round" stroke-linejoin="round"' : '';
     final svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${filled ? hex : 'none'}" '
         'stroke="$hex" stroke-width="$strokeWidth"$caps>$body</svg>';

@@ -1,5 +1,4 @@
-// Tes unit validator & formatter. Disiapkan, BELUM dijalankan (preferensi
-// pengguna: tidak ada pengecekan otomatis). Jalankan manual: flutter test
+// Tes unit validator & formatter.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:temu_kos/utils/clock.dart';

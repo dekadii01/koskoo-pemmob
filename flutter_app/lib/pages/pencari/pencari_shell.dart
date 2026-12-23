@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../widgets/bottom_nav.dart';
+import '../../widgets/data_loader.dart';
 import '../penghuni/kos_saya_page.dart';
 import '../shared/profil_page.dart';
 import 'beranda_page.dart';
@@ -24,7 +25,13 @@ class PencariShell extends StatelessWidget {
           bottom: false,
           child: IndexedStack(
             index: index.clamp(0, 4),
-            children: const [BerandaPage(), CariKosPage(), KosSayaPage(), FavoritPage(), ProfilPage()],
+            children: [
+              TabVisibility(visible: index == 0, child: const BerandaPage()),
+              TabVisibility(visible: index == 1, child: const CariKosPage()),
+              TabVisibility(visible: index == 2, child: const KosSayaPage()),
+              TabVisibility(visible: index == 3, child: const FavoritPage()),
+              TabVisibility(visible: index == 4, child: const ProfilPage()),
+            ],
           ),
         ),
         bottomNavigationBar: RoleBottomNav(

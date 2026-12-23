@@ -4,18 +4,26 @@ import '../../app/app_state.dart';
 import '../../app/theme.dart';
 import '../../database/db_helper.dart';
 import '../../database/penghuni_dao.dart';
+import '../../models/pengajuan.dart';
+import '../../models/penghuni.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/actions.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/kos_image.dart';
+import '../../widgets/sheet.dart';
 import '../pencari/contact_sheet.dart';
 import '../pencari/detail_kos_page.dart';
+import '../pencari/pengajuan_sheet.dart';
 import 'barang_list_page.dart';
+import '../shared/tagihan_page.dart';
+import '../shared/sewa_lanjutan_page.dart';
+import '../shared/cancellation_sheet.dart';
 
 /// Kos Saya (BRG-7): selalu ada di shell pencari. Penghuni aktif melihat kos &
-/// kamarnya; pencari belum terhubung atau tamu mendapat empty state.
+/// kamarnya, serta pengajuan hunian berikutnya; pencari belum terhubung melihat status pengajuan sewanya dan
+/// empty state; tamu diminta masuk.
 class KosSayaPage extends StatelessWidget {
   const KosSayaPage({super.key});
 
@@ -51,34 +59,89 @@ class KosSayaPage extends StatelessWidget {
           const SizedBox(height: 16),
           Center(child: TextLink(label: 'Jelajahi kos terlebih dahulu', onTap: () => state.tab.value = 1, size: 12, color: AppColors.inkMuted)),
         ] else
-          DataLoader<TenancyDetail?>(
+          DataLoader<(TenancyDetail?, List<Pengajuan>)>(
             deps: [user.id],
-            load: () => AppDatabase.instance.penghuni.tenancyDetail(user.id),
-            builder: (context, detail) => detail == null ? _notLinked(state) : _Linked(detail: detail),
+            load: () async {
+              final db = AppDatabase.instance;
+              return (await db.penghuni.tenancyDetail(user.id), await db.pengajuan.mine(user.id));
+            },
+            builder: (context, data) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              PillButton(label: 'Tagihan & riwayat sewa', variant: PillVariant.secondary, expand: true,
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TagihanPage()))),
+              const SizedBox(height: 16),
+              PillButton(label: 'Perpanjangan & pengajuan keluar', variant: PillVariant.secondary, expand: true,
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SewaLanjutanPage()))),
+              const SizedBox(height: 16),
+              if (data.$1 == null)
+                _notLinked(context, state, user.id, data.$2)
+              else ...[
+                ..._requestCards(context, user.id, _nextRequests(data.$1!.penghuni, data.$2)),
+                _Linked(detail: data.$1!),
+              ],
+            ]),
           ),
       ],
     );
   }
 
-  Widget _notLinked(AppState state) => Column(children: [
-        EmptyState(
-          large: true,
-          icon: 'house',
-          title: 'Belum terhubung\nke tempat pulang.',
-          message:
-              'Sudah tinggal di kos? Minta pemilik menghubungkan akunmu ke data penghuni aktif. Info kos dan kamarmu akan muncul di sini.',
-          action: PillButton(label: 'Cari Kos', icon: 'search', onPressed: () => state.tab.value = 1),
+  Future<void> _cancel(BuildContext context, int userId, Pengajuan item) async {
+    final reason = await askCancellationReason(context);
+    if (reason == null || !context.mounted) return;
+    await runAction(context, () async {
+      await AppDatabase.instance.pengajuan.cancel(userId, item.id, reason: reason);
+      if (context.mounted) AppScope.read(context).bump();
+      showToast('Pengajuan dibatalkan.');
+    });
+  }
+
+  /// Untuk penghuni aktif: pengajuan hunian berikutnya yang masih terbuka dan
+  /// satu keputusan terakhir. Riwayat sebelum hunian ini tidak ditampilkan.
+  List<Pengajuan> _nextRequests(Penghuni tenancy, List<Pengajuan> requests) => [
+        ...requests.where((p) => p.isOpen),
+        ...requests
+            .takeWhile((p) => p.penghuniId != tenancy.id)
+            .where((p) => !p.isOpen && (p.diputuskanPada ?? p.dibuatPada).compareTo(tenancy.tanggalMasuk) >= 0)
+            .take(1),
+      ];
+
+  List<Widget> _requestCards(BuildContext context, int userId, List<Pengajuan> shown) => [
+        if (shown.isNotEmpty) ...[
+          const SectionTitle('Pengajuan sewa'),
+          const SizedBox(height: 12),
+          for (final p in shown) ...[
+            PengajuanStatusCard(item: p, onCancel: () => _cancel(context, userId, p)),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 14),
+        ],
+      ];
+
+  Widget _notLinked(BuildContext context, AppState state, int userId, List<Pengajuan> requests) {
+    // Tampilkan pengajuan menunggu + 3 riwayat terakhir di atas empty state.
+    final shown = [...requests.where((p) => p.isOpen), ...requests.where((p) => !p.isOpen).take(3)];
+    final hasPending = requests.any((p) => p.isOpen);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ..._requestCards(context, userId, shown),
+      EmptyState(
+        large: !hasPending,
+        icon: 'house',
+        title: hasPending ? 'Tinggal selangkah lagi.' : 'Belum terhubung\nke tempat pulang.',
+        message: hasPending
+            ? 'Setelah reservasi dikonfirmasi, hubungi pemilik untuk check-in. Info hunian aktif muncul setelah kedatangan dicatat.'
+            : 'Pilih kamar kosong di Detail Kos lalu tekan Ajukan sewa. Sudah tinggal di kos? Minta pemilik menghubungkan akunmu ke data penghuni.',
+        action: hasPending ? null : PillButton(label: 'Cari Kos', icon: 'search', onPressed: () => state.tab.value = 1),
+      ),
+      const SizedBox(height: 20),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Text(
+          'Pengajuan diterima pemilik di aplikasi ini; pembayaran tetap disepakati langsung dengan pemilik.',
+          textAlign: TextAlign.center,
+          style: T.s(11, color: AppColors.subtle2, height: 24),
         ),
-        const SizedBox(height: 20),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'Pemilik menghubungkan akunmu melalui data penghuni. Kamu tidak perlu membuat akun baru.',
-            textAlign: TextAlign.center,
-            style: T.s(11, color: AppColors.subtle2, height: 24),
-          ),
-        ),
-      ]);
+      ),
+    ]);
+  }
 }
 
 class _Linked extends StatelessWidget {
@@ -188,13 +251,17 @@ class _Linked extends StatelessWidget {
             decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(23)),
             child: Column(children: [
               _row('Sewa kamar', Text.rich(TextSpan(children: [
-                TextSpan(text: Fmt.rupiah(kamar.harga), style: T.s(19, weight: T.w600, height: 24, spacing: -.5)),
+                TextSpan(text: Fmt.rupiah(p.harga), style: T.s(19, weight: T.w600, height: 24, spacing: -.5)),
                 TextSpan(text: ' / bulan', style: T.s(11, color: AppColors.subtle)),
               ]))),
               const Divider(color: AppColors.border2),
               _row('Nama penghuni', Text(p.nama, textAlign: TextAlign.right, style: T.s(13, height: 24))),
               const Divider(color: AppColors.border2),
               _row('Mulai tinggal', Text(Fmt.date(p.tanggalMasuk), style: T.s(13, height: 24))),
+              if (p.akhirSewa != null) ...[
+                const Divider(color: AppColors.border2),
+                _row('Check-out rencana', Text(Fmt.date(p.akhirSewa), style: T.s(13, height: 24))),
+              ],
             ]),
           ),
         ]),
@@ -268,7 +335,29 @@ class _Linked extends StatelessWidget {
       ),
       Text('Role akunmu tetap pencari kos. Akses ini berasal dari data penghuni aktif yang dihubungkan pemilik.',
           textAlign: TextAlign.center, style: T.s(10, color: AppColors.faint, height: 20)),
+      if (p.canUnlink)
+        Center(child: TextLink(label: 'Ini bukan hunian saya', onTap: () => _unlink(context), color: AppColors.inkMuted)),
     ]);
+  }
+
+  /// Pemilik menautkan akun tanpa persetujuan pencari, jadi pencari harus
+  /// bisa melepasnya sendiri.
+  Future<void> _unlink(BuildContext context) async {
+    final ok = await showConfirmSheet(
+      context,
+      title: 'Lepas tautan hunian?',
+      object: SheetObjectCard(title: '${detail.kos.nama} · Kamar ${detail.kamar.nomor}', subtitle: 'Dicatat atas nama ${detail.penghuni.nama}'),
+      message: 'Akunmu tidak lagi terhubung ke kamar ini, dan kamu bisa mengajukan kos lain. '
+          'Catatan penghuni milik pemilik tetap ada. Kalau kamu memang tinggal di sini, jangan lepas tautannya.',
+      confirmLabel: 'Lepas tautan',
+    );
+    if (!ok || !context.mounted) return;
+    final userId = AppScope.read(context).user!.id;
+    await runAction(context, () async {
+      await AppDatabase.instance.penghuni.unlinkSelf(userId, detail.penghuni.id);
+      if (context.mounted) AppScope.read(context).bump();
+      showToast('Tautan hunian dilepas.');
+    });
   }
 
   Widget _stat(Widget value, String label) => Expanded(

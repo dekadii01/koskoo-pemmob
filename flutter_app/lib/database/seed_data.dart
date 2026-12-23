@@ -104,7 +104,7 @@ class SeedData {
     Future<int> kamar(int kosId, String nomor, String tipe, int harga, String fasilitas) =>
         db.insert('kamar', {'kos_id': kosId, 'nomor': nomor, 'tipe': tipe, 'harga': harga, 'fasilitas': fasilitas});
 
-    await kamar(teduh, 'A1', 'AC', 1200000, full);
+    final a1 = await kamar(teduh, 'A1', 'AC', 1200000, full);
     final a2 = await kamar(teduh, 'A2', 'AC', 1400000, full);
     await kamar(teduh, 'A3', 'Non-AC', 1000000, 'Wi-Fi|Parkir motor|Kasur|Lemari');
     final a4 = await kamar(teduh, 'A4', 'Non-AC', 1100000, 'Wi-Fi|KM dalam|Kasur|Lemari|Meja belajar');
@@ -112,7 +112,7 @@ class SeedData {
 
     final b1 = await kamar(ruang, 'B1', 'AC', 1650000, full);
     final b2 = await kamar(ruang, 'B2', 'AC', 1800000, 'AC|Wi-Fi|KM dalam|Kasur|Lemari');
-    await kamar(ruang, 'B3', 'AC', 1700000, 'AC|Wi-Fi|KM dalam|Kasur|Lemari|Meja belajar');
+    final b3 = await kamar(ruang, 'B3', 'AC', 1700000, 'AC|Wi-Fi|KM dalam|Kasur|Lemari|Meja belajar');
     final b4 = await kamar(ruang, 'B4', 'Non-AC', 1550000, 'Wi-Fi|KM dalam|Parkir motor|Kasur');
     await kamar(ruang, 'B5', 'AC', 1750000, full);
 
@@ -240,5 +240,31 @@ class SeedData {
     await db.insert('favorit', {'user_id': alya, 'kos_id': ruang});
     await db.insert('favorit', {'user_id': alya, 'kos_id': sela});
     await db.insert('favorit', {'user_id': nadia, 'kos_id': teduh});
+
+    // --------------------------------------------------------- Pengajuan
+    // Contoh pengajuan sewa lokal: satu menunggu keputusan Rani, satu ditolak.
+    await db.insert('pengajuan', {
+      'user_id': nadia,
+      'kamar_id': a1,
+      'nama': 'Nadia Paramita',
+      'no_hp': '081300000001',
+      'asal': 'Denpasar',
+      'rencana_masuk': Clock.dayOffset(today, 7),
+      'catatan': 'Ingin survei dulu akhir pekan ini.',
+      'status': 'menunggu',
+      'dibuat_pada': daysAgo(1),
+    });
+    await db.insert('pengajuan', {
+      'user_id': sinta,
+      'kamar_id': b3,
+      'nama': 'Sinta Dewi',
+      'no_hp': '081300000002',
+      'asal': 'Tabanan',
+      'rencana_masuk': daysAgo(2),
+      'status': 'ditolak',
+      'alasan_tolak': 'Kamar sudah dipesan calon penghuni lain secara langsung.',
+      'dibuat_pada': daysAgo(9),
+      'diputuskan_pada': daysAgo(8),
+    });
   }
 }

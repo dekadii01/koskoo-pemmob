@@ -8,6 +8,7 @@ import '../../utils/validators.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/sheet.dart';
 import 'auth_layout.dart';
 import 'register_page.dart';
 
@@ -50,6 +51,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
     setState(() => _error = null);
     if (!(_form.currentState?.validate() ?? false)) return;
@@ -57,7 +59,8 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final user = await AppDatabase.instance.users.login(_email.text, _password.text);
       if (!mounted) return;
-      await AppScope.read(context).signIn(user);
+      final stored = await AppScope.read(context).signIn(user);
+      if (!stored) showToast('Kamu sudah masuk, tetapi sesi tidak tersimpan. Masuk lagi saat aplikasi dibuka kembali.');
     } on DataException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -99,6 +102,7 @@ class _LoginPageState extends State<LoginPage> {
                 maxLength: 64,
                 autofillHints: const [AutofillHints.password],
                 textInputAction: TextInputAction.done,
+                onSubmitted: _submit,
                 validator: V.password,
                 suffix: IconButton(
                   tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',

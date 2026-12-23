@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../app/theme.dart';
+import '../../database/app_exception.dart';
 import '../../database/db_helper.dart';
 import '../../database/penghuni_dao.dart';
 import '../../models/kamar.dart';
 import '../../models/kos.dart';
 import '../../models/penghuni.dart';
-import '../../models/user.dart';
 import '../../utils/clock.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
@@ -15,14 +15,14 @@ import '../../widgets/actions.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/form_guard.dart';
 import '../../widgets/sheet.dart';
 import 'kos_form_page.dart';
 
 class _FormData {
-  const _FormData(this.kos, this.rooms, this.users, this.person);
+  const _FormData(this.kos, this.rooms, this.person);
   final List<OwnedKos> kos;
   final List<Kamar> rooms;
-  final List<AppUser> users;
   final Penghuni? person;
 }
 
@@ -46,7 +46,6 @@ class PenghuniFormPage extends StatelessWidget {
         return _FormData(
           await db.kos.listOwned(user.id),
           await db.kamar.listForOwner(user.id),
-          await db.users.linkableSeekers(user.id, exceptPenghuniId: penghuniId),
           person,
         );
       },
@@ -108,28 +107,149 @@ class _PenghuniFormState extends State<_PenghuniForm> {
   late String? _masuk = _person?.tanggalMasuk ?? Clock.today();
   late int? _kosId = widget.initialKos ?? (widget.data.kos.length == 1 ? widget.data.kos.first.kos.id : null);
   late int? _kamarId = _person?.kamarId;
-  late int? _linkUser = _person?.userId;
+
+  /// Akun yang (akan) terhubung; hanya diisi setelah pemilik memastikan nama
+  /// dan emailnya.
+  late ({int id, String nama, String email, bool active})? _linked = _person?.userId == null
+      ? null
+      : (id: _person!.userId!, nama: _person!.userNama ?? 'Akun terhubung', email: _person!.userEmail ?? '', active: _person!.userActive);
+  final _linkEmail = TextEditingController();
+  String? _linkError;
+  bool _linking = false;
   bool _saving = false;
   bool _submitted = false;
+
+  /// Isi form saat dibuka, untuk mengenali perubahan yang belum disimpan.
+  late final String _initial;
+  String _snapshot() => [_nama.text, _hp.text, _asal.text, _masuk, _kosId, _kamarId, _linked?.id, _linkEmail.text].join('\n');
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = _snapshot();
+  }
 
   @override
   void dispose() {
     _nama.dispose();
     _hp.dispose();
     _asal.dispose();
+    _linkEmail.dispose();
     super.dispose();
   }
 
   List<Kamar> get _roomOptions {
     if (_kosId == null) return const [];
     return widget.data.rooms
-        .where((r) => r.kosId == _kosId && (_past ? r.id == _person!.kamarId : (!r.occupied || r.id == _person?.kamarId)))
+        .where((r) => r.kosId == _kosId && (_past ? r.id == _person!.kamarId : (r.available || r.id == _person?.kamarId)))
         .toList();
   }
 
+  Future<void> _findAccount() async {
+    if (_linking) return;
+    final error = V.email(_linkEmail.text);
+    if (error != null) {
+      setState(() => _linkError = error);
+      return;
+    }
+    setState(() {
+      _linking = true;
+      _linkError = null;
+    });
+    try {
+      final found = await AppDatabase.instance.users
+          .findLinkable(widget.userId, _linkEmail.text, exceptPenghuniId: _person?.id);
+      if (!mounted) return;
+      final ok = await showConfirmSheet(
+        context,
+        title: 'Hubungkan akun ini?',
+        object: SheetObjectCard(title: found.nama, subtitle: found.email),
+        message: 'Pastikan ini akun penghunimu. Orang ini akan melihat kamar, tagihan, dan kontak kos di Kos Saya.',
+        confirmLabel: 'Ya, hubungkan',
+      );
+      if (!ok || !mounted) return;
+      setState(() {
+        _linked = (id: found.id, nama: found.nama, email: found.email, active: found.isActive);
+        _linkEmail.clear();
+      });
+    } on DataException catch (e) {
+      if (mounted) setState(() => _linkError = e.message);
+    } finally {
+      if (mounted) setState(() => _linking = false);
+    }
+  }
+
+  List<Widget> _accountSection() => [
+        if (_linked != null)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              InitialsAvatar(name: _linked!.nama, background: Colors.white, fontSize: 13),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_linked!.nama, style: T.s(14, weight: T.w600, height: 24)),
+                  Text(_linked!.email, style: T.s(11, color: AppColors.subtle, height: 20)),
+                  if (!_linked!.active) Text('Akun nonaktif', style: T.s(11, weight: T.w600, height: 20)),
+                ]),
+              ),
+              if (!_past) TextLink(label: 'Lepas', onTap: () => setState(() => _linked = null), color: AppColors.inkMuted),
+            ]),
+          )
+        else if (_past)
+          Text('Tanpa akun terhubung.', style: T.body())
+        else ...[
+          AppTextField(
+            controller: _linkEmail,
+            label: 'Email akun pencari',
+            required: false,
+            hint: 'Minta email yang dipakai penghuni',
+            keyboardType: TextInputType.emailAddress,
+            maxLength: 120,
+            onChanged: (_) {
+              if (_linkError != null) setState(() => _linkError = null);
+            },
+            validator: (v) => (v ?? '').trim().isEmpty ? null : 'Tekan Cari akun untuk menghubungkan, atau kosongkan kolom ini.',
+          ),
+          if (_linkError != null) ...[
+            const SizedBox(height: 8),
+            Semantics(liveRegion: true, child: Text(_linkError!, style: T.s(12, height: 20))),
+          ],
+          const SizedBox(height: 12),
+          PillButton(
+            label: 'Cari akun',
+            icon: 'search',
+            variant: PillVariant.secondary,
+            height: 44,
+            fontSize: 12,
+            loading: _linking,
+            onPressed: _linking ? null : _findAccount,
+          ),
+        ],
+        if (_editing && !_past && _person!.itemCount > 0 && _linked?.id != _person!.userId) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(18)),
+            child: Text(
+              'Ada ${_person!.itemCount} barang tercatat pada hunian ini. Barang tetap tersimpan di sini, jadi akun lain yang dihubungkan dapat melihat, mengubah, dan menghapusnya.',
+              style: T.s(12, color: AppColors.inkMuted, height: 22),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          _past
+              ? 'Hubungan akun disimpan sebagai riwayat.'
+              : 'Satu akun hanya dapat terhubung ke satu penghuni aktif. Role akun tetap pencari kos.',
+          style: T.s(11, color: AppColors.subtle, height: 20),
+        ),
+      ];
+
   Future<void> _save() async {
     setState(() => _submitted = true);
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!validateForm(_form)) return;
     setState(() => _saving = true);
     final input = PenghuniInput(
       kamarId: _kamarId!,
@@ -137,7 +257,7 @@ class _PenghuniFormState extends State<_PenghuniForm> {
       noHp: _hp.text,
       asal: _asal.text,
       tanggalMasuk: _masuk!,
-      userId: _past ? _person!.userId : _linkUser,
+      userId: _past ? _person!.userId : _linked?.id,
     );
     final db = AppDatabase.instance;
     final ok = await runAction(context, () async {
@@ -160,17 +280,24 @@ class _PenghuniFormState extends State<_PenghuniForm> {
   Widget build(BuildContext context) {
     final g = gutter(context);
     final rooms = _roomOptions;
-    final users = widget.data.users;
     String roomHint() {
       if (_past) return 'Kamar saat penghuni tinggal di kos.';
       if (_kosId == null) return 'Pilih kos terlebih dahulu.';
       if (rooms.isEmpty) return 'Belum ada kamar kosong di kos ini.';
+      if (_editing && _kamarId != null && _kamarId != _person!.kamarId) {
+        final room = rooms.firstWhere((r) => r.id == _kamarId);
+        return 'Sewa ${Fmt.rupiah(room.harga)} / bulan berlaku mulai tagihan ${Fmt.month(Clock.monthOffset(Clock.currentMonth(), 1))}. '
+            'Tagihan yang sudah ada tidak berubah. Deposit mengikuti kamar baru bila belum ada yang dicatat diterima.';
+      }
       return _editing
           ? 'Kamar kosong dan kamar yang sedang ditempati penghuni ini tersedia untuk dipilih.'
           : 'Hanya kamar kosong yang dapat dipilih.';
     }
 
-    return Scaffold(
+    return FormGuard(
+      isDirty: () => _snapshot() != _initial,
+      saving: _saving,
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
@@ -229,8 +356,12 @@ class _PenghuniFormState extends State<_PenghuniForm> {
                   DateField(
                     label: 'Tanggal masuk',
                     value: _masuk,
+                    helper: _person?.akhirSewa == null ? null : 'Tanggal check-in kontrak tetap ${Fmt.date(_person!.tanggalMasuk)}.',
                     last: _past ? _person!.tanggalKeluar : Clock.today(),
                     validator: (v) {
+                      if (_person?.akhirSewa != null && v != _person!.tanggalMasuk) {
+                        return 'Tanggal check-in kontrak tidak dapat diubah.';
+                      }
                       final e = V.pastOrToday(v, label: 'Tanggal masuk');
                       if (e != null) return e;
                       if (_past && v!.compareTo(_person!.tanggalKeluar!) > 0) {
@@ -262,7 +393,7 @@ class _PenghuniFormState extends State<_PenghuniForm> {
                     label: 'Kamar',
                     value: _kamarId,
                     hint: 'Pilih kamar',
-                    enabled: !_past && _kosId != null,
+                    enabled: !_past && _kosId != null && _person?.akhirSewa == null,
                     helper: roomHint(),
                     emptyMessage: 'Belum ada kamar kosong di kos ini.',
                     options: [
@@ -295,24 +426,7 @@ class _PenghuniFormState extends State<_PenghuniForm> {
                   Text('Opsional. Akun pencari yang terhubung bisa membuka Kos Saya dan mencatat barang pribadi.',
                       style: T.s(12, color: AppColors.inkMuted, height: 24)),
                   const SizedBox(height: 12),
-                  SelectField<int?>(
-                    label: 'Akun pencari',
-                    required: false,
-                    value: _past ? _person!.userId : _linkUser,
-                    hint: 'Tanpa akun terhubung',
-                    enabled: !_past,
-                    helper: _past
-                        ? 'Hubungan akun disimpan sebagai riwayat.'
-                        : 'Satu akun hanya dapat terhubung ke satu penghuni aktif. Role akun tetap pencari kos.',
-                    options: [
-                      const SelectOption<int?>(null, 'Tanpa akun terhubung'),
-                      if (_past && _person!.userId != null)
-                        SelectOption<int?>(_person!.userId, _person!.userNama ?? 'Akun terhubung', subtitle: _person!.userEmail),
-                      if (!_past)
-                        for (final u in users) SelectOption<int?>(u.id, u.nama, subtitle: u.email),
-                    ],
-                    onChanged: (v) => setState(() => _linkUser = v),
-                  ),
+                  ..._accountSection(),
                 ]),
               ),
             ],
@@ -330,6 +444,7 @@ class _PenghuniFormState extends State<_PenghuniForm> {
           ),
         ),
       ]),
+      ),
     );
   }
 }

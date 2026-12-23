@@ -1,5 +1,5 @@
 // Tes aturan data berisiko (PRD bagian 13) memakai SQLite FFI in-memory.
-// Disiapkan, BELUM dijalankan (preferensi pengguna). Jalankan manual:
+// Jalankan sendiri dengan:
 //   flutter test test/database_rules_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -7,6 +7,7 @@ import 'package:temu_kos/database/app_exception.dart';
 import 'package:temu_kos/database/db_helper.dart';
 import 'package:temu_kos/database/kamar_dao.dart';
 import 'package:temu_kos/database/pembayaran_dao.dart';
+import 'package:temu_kos/database/pengajuan_dao.dart';
 import 'package:temu_kos/database/penghuni_dao.dart';
 import 'package:temu_kos/utils/clock.dart';
 
@@ -48,8 +49,7 @@ void main() {
       () => app.penghuni.create(rani, PenghuniInput(kamarId: a2, nama: 'Uji', noHp: '081299999999', asal: 'Denpasar', tanggalMasuk: Clock.today())),
       throwsA(isA<DataException>()),
     );
-    final empty = await app.kamar.emptyRooms(rani, await kosId('Kos Teduh'));
-    expect(empty.any((r) => r.id == a2), isFalse);
+    expect((await app.kamar.getOwned(rani, a2)).available, isFalse);
   });
 
   test('satu akun pencari hanya satu relasi penghuni aktif', () async {
@@ -154,5 +154,126 @@ void main() {
       app.kamar.create(rani, teduh, const KamarInput(nomor: ' a1 ', tipe: 'AC', harga: 1000000, fasilitas: [])),
       throwsA(isA<DataException>()),
     );
+  });
+
+  group('pengajuan sewa lokal', () {
+    PengajuanInput input() =>
+        PengajuanInput(nama: 'Dimas Saputra', noHp: '081311112222', asal: 'Bangli', rencanaMasuk: Clock.today());
+
+    test('konfirmasi menahan kamar; hanya check-in membuat penghuni dan tagihan', () async {
+      final dimas = await userId('dimas@temukos.id');
+      final rani = await userId('rani@temukos.id');
+      final a1 = await kamarId('Kos Teduh', 'A1'); // Nadia sudah mengajukan kamar ini (seed)
+      final id = await app.pengajuan.create(dimas, a1, input());
+      await app.pengajuan.accept(rani, id, Clock.today());
+      expect(await app.penghuni.activeTenancy(dimas), isNull);
+      expect((await app.kamar.getOwned(rani, a1)).reserved, isTrue);
+      expect((await app.kamar.getOwned(rani, a1)).available, isFalse);
+      expect(await app.tagihan.list(dimas), isEmpty);
+      await expectLater(app.penghuni.create(rani, PenghuniInput(kamarId: a1,
+        nama: 'Manual', noHp: '081311112222', asal: 'Bali', tanggalMasuk: Clock.today())), throwsA(isA<DataException>()));
+      final penghuniId = await app.pengajuan.checkIn(rani, id);
+      final ph = (await app.db.query('penghuni', where: 'id = ?', whereArgs: [penghuniId])).first;
+      expect(ph['user_id'], dimas);
+      expect(ph['kamar_id'], a1);
+      expect(await app.penghuni.activeTenancy(dimas), isNotNull);
+      expect((await app.tagihan.list(dimas)).length, 1);
+      await expectLater(app.pengajuan.checkIn(rani, id), throwsA(isA<DataException>()));
+      final nadia = await userId('nadia@temukos.id');
+      final nadiaReq = (await app.pengajuan.mine(nadia)).firstWhere((p) => p.kamarId == a1);
+      expect(nadiaReq.status, 'ditolak');
+    });
+
+    test('reservasi masa depan tidak bisa check-in; pembatalan melepas kamar', () async {
+      final dimas = await userId('dimas@temukos.id');
+      final rani = await userId('rani@temukos.id');
+      final a1 = await kamarId('Kos Teduh', 'A1');
+      final start = Clock.dayOffset(Clock.today(), 7);
+      final id = await app.pengajuan.create(dimas, a1, PengajuanInput(
+        nama: 'Dimas', noHp: '081311112222', asal: 'Bali', rencanaMasuk: start, durasiBulan: 3));
+      await app.pengajuan.accept(rani, id, start);
+      final reservation = (await app.pengajuan.mine(dimas)).first;
+      expect(reservation.akhirSewa, Clock.addMonths(start, 3));
+      await expectLater(app.pengajuan.checkIn(rani, id), throwsA(isA<DataException>()));
+      await expectLater(app.pengajuan.create(dimas, await kamarId('Kos Teduh', 'A3'), input()), throwsA(isA<DataException>()));
+      await app.pengajuan.cancel(dimas, id);
+      expect((await app.kamar.getOwned(rani, a1)).available, isTrue);
+      expect(await app.tagihan.list(dimas), isEmpty);
+    });
+
+    test('cicilan tetap belum lunas; perubahan harga kamar tidak mengubah tagihan', () async {
+      final dimas = await userId('dimas@temukos.id');
+      final rani = await userId('rani@temukos.id');
+      final a1 = await kamarId('Kos Teduh', 'A1');
+      final id = await app.pengajuan.create(dimas, a1, input());
+      await app.pengajuan.accept(rani, id, Clock.today());
+      final room = await app.kamar.getOwned(rani, a1);
+      await app.kamar.update(rani, a1, KamarInput(nomor: room.nomor, tipe: room.tipe,
+        harga: room.harga + 100000, fasilitas: room.fasilitas));
+      final resident = await app.pengajuan.checkIn(rani, id);
+      final bill = (await app.tagihan.list(dimas)).single;
+      expect(bill.jumlah, room.harga);
+      final payment = await app.pembayaran.create(rani, PembayaranInput(penghuniId: resident,
+        bulan: bill.bulan, jumlah: bill.jumlah ~/ 2, tanggalBayar: Clock.today()));
+      expect((await app.pembayaran.unpaid(rani)).any((p) => p.id == resident), isTrue);
+      expect((await app.tagihan.list(dimas)).single.sisa, bill.jumlah - bill.jumlah ~/ 2);
+      await app.pembayaran.update(rani, payment, PembayaranInput(penghuniId: resident,
+        bulan: bill.bulan, jumlah: bill.jumlah, tanggalBayar: Clock.today()));
+      expect((await app.tagihan.list(dimas)).single.status, 'Lunas');
+      expect((await app.pembayaran.unpaid(rani)).any((p) => p.id == resident), isFalse);
+      await expectLater(app.pembayaran.update(rani, payment, PembayaranInput(penghuniId: resident,
+        bulan: bill.bulan, jumlah: bill.jumlah + 1, tanggalBayar: Clock.today())), throwsA(isA<DataException>()));
+      final arif = await userId('arif@temukos.id');
+      expect((await app.tagihan.list(arif, owner: true)).any((t) => t.penghuniId == resident), isFalse);
+      final nadia = await userId('nadia@temukos.id');
+      expect((await app.tagihan.list(nadia)).any((t) => t.penghuniId == resident), isFalse);
+      await app.pembayaran.delete(rani, payment);
+      expect((await app.tagihan.list(dimas)).single.sisa, bill.jumlah);
+    });
+
+    test('check-in terlambat tetap memakai periode kontrak dan riwayat sesudah keluar', () async {
+      Clock.nowProvider = () => DateTime.utc(2026, 12, 31);
+      final dimas = await userId('dimas@temukos.id');
+      final rani = await userId('rani@temukos.id');
+      final id = await app.pengajuan.create(dimas, await kamarId('Kos Teduh', 'A1'),
+        PengajuanInput(nama: 'Dimas', noHp: '081311112222', asal: 'Bali',
+          rencanaMasuk: Clock.today(), durasiBulan: 3));
+      await app.pengajuan.accept(rani, id, Clock.today());
+      Clock.nowProvider = () => DateTime.utc(2027, 1, 2);
+      final resident = await app.pengajuan.checkIn(rani, id);
+      final bills = await app.tagihan.list(dimas);
+      expect(bills, hasLength(3));
+      expect(bills.map((b) => b.mulai), containsAll(['2026-12-31', '2027-01-31', '2027-02-28']));
+      expect((await app.tagihan.list(dimas)), hasLength(3)); // idempotent
+      await app.penghuni.checkout(rani, resident, Clock.today());
+      expect(await app.penghuni.activeTenancy(dimas), isNull);
+      expect((await app.tagihan.list(dimas)).single.mulai, '2026-12-31');
+      await expectLater(app.penghuni.delete(rani, resident), throwsA(isA<DataException>()));
+    });
+
+    test('satu pengajuan menunggu per akun; penghuni aktif tidak bisa mengajukan', () async {
+      final nadia = await userId('nadia@temukos.id'); // sudah punya pengajuan menunggu
+      final alya = await userId('alya@temukos.id'); // penghuni aktif
+      final c1 = await kamarId('Kos Sela', 'C1');
+      await expectLater(app.pengajuan.create(nadia, c1, input()), throwsA(isA<DataException>()));
+      await expectLater(app.pengajuan.create(alya, c1, input()), throwsA(isA<DataException>()));
+    });
+
+    test('kamar terisi & kos pemilik pending ditolak; pemilik lain tidak bisa memutuskan', () async {
+      final dimas = await userId('dimas@temukos.id');
+      final arif = await userId('arif@temukos.id');
+      await expectLater(app.pengajuan.create(dimas, await kamarId('Kos Teduh', 'A2'), input()), throwsA(isA<DataException>()));
+      await expectLater(app.pengajuan.create(dimas, await kamarId('Kos Pesisir', 'E1'), input()), throwsA(isA<DataException>()));
+      final nadia = await userId('nadia@temukos.id');
+      final pending = (await app.pengajuan.mine(nadia)).firstWhere((p) => p.isPending);
+      await expectLater(app.pengajuan.accept(arif, pending.id, Clock.today()), throwsA(isA<AccessDenied>()));
+    });
+
+    test('rencana masuk di masa lalu ditolak', () async {
+      final dimas = await userId('dimas@temukos.id');
+      final c1 = await kamarId('Kos Sela', 'C1');
+      final past = PengajuanInput(nama: 'Dimas', noHp: '081311112222', asal: 'Bangli', rencanaMasuk: Clock.dayOffset(Clock.today(), -1));
+      await expectLater(app.pengajuan.create(dimas, c1, past), throwsA(isA<DataException>()));
+    });
   });
 }

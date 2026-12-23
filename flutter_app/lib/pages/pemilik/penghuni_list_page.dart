@@ -9,6 +9,7 @@ import '../../utils/clock.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
 import '../../widgets/actions.dart';
+import '../../widgets/checkout_impact.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/form_fields.dart';
@@ -17,6 +18,8 @@ import 'kos_list_page.dart';
 import 'owner_common.dart';
 import 'pemilik_shell.dart';
 import 'penghuni_form_page.dart';
+import 'pengajuan_page.dart';
+import '../shared/sewa_lanjutan_page.dart';
 
 class _PenghuniData {
   const _PenghuniData(this.kos, this.people);
@@ -122,7 +125,20 @@ class _PenghuniListPageState extends State<PenghuniListPage> {
                         onPressed: () => Navigator.of(context)
                             .push(MaterialPageRoute(builder: (_) => PenghuniFormPage(kosId: _kosId))),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 8),
+                      PillButton(
+                        label: 'Lihat pengajuan sewa',
+                        icon: 'bell',
+                        variant: PillVariant.tertiary,
+                        expand: true,
+                        height: 44,
+                        fontSize: 12,
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PengajuanPage())),
+                      ),
+                      const SizedBox(height: 8),
+                      PillButton(label: 'Perpanjangan & pengajuan keluar', expand: true, variant: PillVariant.secondary,
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SewaLanjutanPage(owner: true, kosId: _kosId)))),
+                      const SizedBox(height: 16),
                       SearchField(controller: _query, hint: 'Cari nama penghuni…', onChanged: (_) => setState(() {})),
                       const SizedBox(height: 12),
                       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -196,7 +212,7 @@ class _PenghuniCard extends StatelessWidget {
         InfoRow(label: 'Tanggal masuk', value: Fmt.date(p.tanggalMasuk)),
         if (!p.isActive) ...[const SizedBox(height: 12), InfoRow(label: 'Tanggal keluar', value: Fmt.date(p.tanggalKeluar))],
         const SizedBox(height: 12),
-        InfoRow(label: 'Akun terhubung', value: p.userNama ?? 'Tidak ada'),
+        InfoRow(label: 'Akun terhubung', value: p.userNama == null ? 'Tidak ada' : p.userActive ? p.userNama! : '${p.userNama} (nonaktif)'),
         const SizedBox(height: 16),
         const Divider(color: Color(0xFFE5E5E5)),
         const SizedBox(height: 16),
@@ -245,18 +261,15 @@ class _PenghuniCard extends StatelessWidget {
 
   Future<void> _delete(BuildContext context, Penghuni p) async {
     final user = AppScope.read(context).user!;
-    if (p.hasHistory) {
-      final parts = [
-        if (p.paymentCount > 0) '${p.paymentCount} catatan pembayaran',
-        if (p.itemCount > 0) '${p.itemCount} barang',
-      ];
+    final blockers = p.deleteBlockers;
+    if (blockers.isNotEmpty) {
       await showAppSheet<void>(
         context,
         title: 'Tidak dapat dihapus',
         builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SheetObjectCard(title: p.nama, subtitle: '${p.kosNama} · Kamar ${p.kamarNomor}'),
           const SizedBox(height: 16),
-          Text('Penghuni ini memiliki ${parts.join(' dan ')}. Data yang sudah dipakai tidak dapat dihapus agar riwayat tetap utuh.'
+          Text('Penghuni ini memiliki ${blockers.join(', ')}. Data yang sudah dipakai tidak dapat dihapus agar riwayat tetap utuh.'
               '${p.isActive ? ' Gunakan Penghuni Keluar untuk mengosongkan kamar.' : ''}'),
           const SizedBox(height: 20),
           PillButton(label: 'Mengerti', expand: true, onPressed: () => Navigator.of(ctx).pop()),
@@ -264,13 +277,14 @@ class _PenghuniCard extends StatelessWidget {
       );
       return;
     }
+    final bills = p.billCount == 0 ? '' : ', termasuk ${p.billCount} tagihan yang belum dibayar';
     final ok = await showConfirmSheet(
       context,
       title: 'Hapus penghuni?',
       object: SheetObjectCard(title: p.nama, subtitle: '${p.kosNama} · Kamar ${p.kamarNomor}'),
       message: p.isActive
-          ? 'Data penghuni belum memiliki pembayaran atau barang. Menghapusnya membuat kamar kembali kosong. Tindakan ini tidak dapat dibatalkan.'
-          : 'Data riwayat penghuni ini akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+          ? 'Data penghuni belum memiliki riwayat yang perlu disimpan. Datanya dihapus$bills, dan kamar kembali kosong. Tindakan ini tidak dapat dibatalkan.'
+          : 'Data riwayat penghuni ini akan dihapus$bills. Tindakan ini tidak dapat dibatalkan.',
       confirmLabel: 'Hapus',
     );
     if (!ok || !context.mounted) return;
@@ -313,6 +327,8 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           },
           onChanged: (v) => setState(() => _date = v),
         ),
+        const SizedBox(height: 16),
+        CheckoutImpactView(penghuniId: p.id, date: _date),
         const SizedBox(height: 16),
         Text(
           'Kamar akan kembali kosong. Riwayat penghuni, pembayaran, dan barang tetap tersimpan. Akun yang terhubung tidak lagi memiliki akses penghuni aktif di kamar ini.',

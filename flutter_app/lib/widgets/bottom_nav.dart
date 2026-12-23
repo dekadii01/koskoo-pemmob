@@ -61,56 +61,46 @@ class RoleBottomNav extends StatelessWidget {
         color: Colors.white.withValues(alpha: .95),
         border: const Border(top: BorderSide(color: AppColors.divider)),
       ),
-      padding: EdgeInsets.fromLTRB(pad, 12, pad, bottom > 16 ? bottom : 16),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: Center(
-                heightFactor: 1,
-                child: _NavButton(
-                  item: items[i],
-                  active: i == current,
-                  onTap: () => (onSelect ?? AppScope.read(context).goTab)(i),
-                ),
-              ),
-            ),
-        ],
+      // BottomNavigationBar minimal 56 px dan sudah memberi ruang 6 px di atas
+      // dan bawah isi, sehingga jarak luar 12/16 px dikurangi 6 px.
+      padding: EdgeInsets.fromLTRB(
+        pad,
+        6,
+        pad,
+        (bottom > 16 ? bottom : 16) - 6,
       ),
-    );
-  }
-}
-
-class _NavButton extends StatelessWidget {
-  const _NavButton({required this.item, required this.active, required this.onTap});
-  final NavItem item;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? const Color(0xFF111111) : AppColors.inactive;
-    return Semantics(
-      button: true,
-      selected: active,
-      label: item.label,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppIcon(item.icon, size: 20, color: color, strokeWidth: 1.7),
-              const SizedBox(height: 4),
-              Text(item.label, maxLines: 1, style: T.s(10, weight: T.w500, color: color, height: 16)),
-            ],
-          ),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeBottom: true,
+        child: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          currentIndex: current,
+          onTap: onSelect ?? AppScope.read(context).goTab,
+          selectedItemColor: _active,
+          unselectedItemColor: AppColors.inactive,
+          selectedFontSize: 10,
+          unselectedFontSize: 10,
+          selectedLabelStyle: T.s(10, weight: T.w500, height: 16),
+          unselectedLabelStyle: T.s(10, weight: T.w500, height: 16),
+          items: [
+            for (final item in items)
+              BottomNavigationBarItem(
+                icon: _icon(item, AppColors.inactive),
+                activeIcon: _icon(item, _active),
+                label: item.label,
+              ),
+          ],
         ),
       ),
     );
   }
+
+  static const _active = Color(0xFF111111);
+
+  Widget _icon(NavItem item, Color color) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: AppIcon(item.icon, size: 20, color: color, strokeWidth: 1.7),
+  );
 }

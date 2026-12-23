@@ -43,6 +43,7 @@ class HeartButton extends StatelessWidget {
       toggled: saved,
       label: saved ? 'Hapus simpanan $name' : 'Simpan $name',
       excludeSemantics: true,
+      onTap: onPressed,
       child: Material(
         color: bg,
         shape: CircleBorder(

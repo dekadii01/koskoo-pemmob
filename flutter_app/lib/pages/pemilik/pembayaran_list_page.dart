@@ -18,6 +18,7 @@ import 'kos_list_page.dart';
 import 'owner_common.dart';
 import 'pembayaran_form_page.dart';
 import 'pemilik_shell.dart';
+import '../shared/tagihan_page.dart';
 
 class _PayData {
   const _PayData(this.kos, this.rows);
@@ -50,6 +51,11 @@ class _PembayaranListPageState extends State<PembayaranListPage> {
     final next = Clock.monthOffset(_month, offset);
     if (next.compareTo('2000-01') < 0 || next.compareTo('2100-12') > 0) return;
     setState(() => _month = next);
+  }
+
+  Future<void> _pickMonth() async {
+    final picked = await pickMonth(context, _month, title: 'Bulan pembayaran');
+    if (picked != null && mounted) setState(() => _month = picked);
   }
 
   @override
@@ -100,6 +106,9 @@ class _PembayaranListPageState extends State<PembayaranListPage> {
                       ),
                     )
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      PillButton(label: 'Lihat tagihan & sisa pembayaran', expand: true, variant: PillVariant.secondary,
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TagihanPage(owner: true, kosId: _kosId)))),
+                      const SizedBox(height: 16),
                       KosPicker(options: kosFilterOptions(data.kos), value: _kosId, onChanged: (v) => setState(() => _kosId = v)),
                       const SizedBox(height: 20),
                       Text('Bulan pembayaran', style: T.s(12, weight: T.w500)),
@@ -119,12 +128,10 @@ class _PembayaranListPageState extends State<PembayaranListPage> {
                             button: true,
                             label: 'Bulan pembayaran: ${Fmt.month(_month)}',
                             excludeSemantics: true,
+                            onTap: _pickMonth,
                             child: InkWell(
                               borderRadius: BorderRadius.circular(18),
-                              onTap: () async {
-                                final picked = await pickMonth(context, _month, title: 'Bulan pembayaran');
-                                if (picked != null) setState(() => _month = picked);
-                              },
+                              onTap: _pickMonth,
                               child: Container(
                                 constraints: const BoxConstraints(minHeight: 52),
                                 padding: const EdgeInsets.symmetric(horizontal: 12),

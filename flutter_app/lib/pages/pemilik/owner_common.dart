@@ -6,7 +6,6 @@ import '../../database/db_helper.dart';
 import '../../models/kamar.dart';
 import '../../models/kos.dart';
 import '../../utils/formatters.dart';
-import '../../utils/photo_storage.dart';
 import '../../widgets/actions.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
@@ -72,7 +71,7 @@ Future<void> showPropertySheet(BuildContext context, OwnedKos owned) {
                   ]),
                 ),
                 const SizedBox(width: 12),
-                Text(r.occupied ? 'Terisi' : 'Kosong', style: T.s(12, color: AppColors.ink, height: 24)),
+                Text(r.statusLabel, style: T.s(12, color: AppColors.ink, height: 24)),
               ]),
             ),
         const SizedBox(height: 16),
@@ -137,7 +136,7 @@ Future<void> confirmDeleteKos(BuildContext context, Kos kos) async {
   await runAction(context, () async {
     final db = AppDatabase.instance;
     final photo = await db.kos.delete(user.id, kos.id);
-    if (photo != null && await db.kos.photoUsage(photo) == 0) await PhotoStorage.deleteIfOwned(photo);
+    await cleanupKosPhoto(photo);
     if (context.mounted) AppScope.read(context).bump();
     showToast('Kos dihapus.');
   });

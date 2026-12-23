@@ -5,10 +5,23 @@ import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../app/theme.dart';
 import '../utils/validators.dart';
+import 'actions.dart';
 import 'common.dart';
 
 const _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const _userAgent = 'com.temukos.temu_kos';
+
+/// Atribusi OpenStreetMap yang menaut ke halaman hak ciptanya.
+class OsmCredit extends StatelessWidget {
+  const OsmCredit({super.key});
+  @override
+  Widget build(BuildContext context) => TextLink(
+        label: '© OpenStreetMap contributors',
+        size: 10,
+        color: AppColors.subtle,
+        onTap: () => openExternal('https://www.openstreetmap.org/copyright'),
+      );
+}
 
 /// Penanda hitam dengan titik putih (sama dengan pin peta HTML).
 class MapPin extends StatelessWidget {
@@ -102,10 +115,13 @@ class KosLocationMap extends StatelessWidget {
             width: double.infinity,
             decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE9E9E9)))),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(
-              '© OpenStreetMap · Memerlukan internet. Jika peta belum tampil, gunakan Google Maps di bawah.',
-              style: T.s(10, color: AppColors.subtle, height: 16),
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const OsmCredit(),
+              Text(
+                'Memerlukan internet. Jika peta belum tampil, gunakan Google Maps di bawah.',
+                style: T.s(10, color: AppColors.subtle, height: 16),
+              ),
+            ]),
           ),
         ],
       ),
@@ -128,6 +144,12 @@ class MapPicker extends StatefulWidget {
 class MapPickerState extends State<MapPicker> {
   final MapController _controller = MapController();
   bool _ready = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   /// Memusatkan peta ke titik (mis. setelah koordinat diketik manual).
   void recenter(LatLng point) {

@@ -213,6 +213,16 @@ Proyek dibuat di `flutter_app/` (Flutter 3.47.2 stable, Dart 3.13.2; `flutter cr
 - **Splash beranimasi** (permintaan pengguna, menggantikan aturan "tanpa timer dekoratif"): intro ±1,6 detik — lingkaran hitam muncul dengan pantulan, garis rumah digambar, huruf "Koswata" naik bertahap, tagline muncul — berjalan paralel dengan inisialisasi DB; setelah keduanya selesai, konten membesar sedikit sambil memudar (520 ms) lalu halaman berikutnya fade-in. Reduced motion melewati animasi; error tetap menampilkan Coba lagi; indikator tipis muncul bila inisialisasi > 2,2 detik.
 - Status: diperbaiki di kode, **belum diverifikasi ulang** di HP.
 
+### Pengajuan sewa lokal (3 Desember 2026)
+
+Keputusan pengguna: booking di dalam aplikasi, **lokal satu HP**, dengan **persetujuan pemilik**.
+
+- DB versi 2: tabel `pengajuan` (+ partial UNIQUE satu pengajuan menunggu per akun) dibuat di `onCreate` dan lewat `onUpgrade` untuk instalasi lama; seed contoh hanya untuk database baru.
+- `lib/database/pengajuan_dao.dart`, `lib/models/pengajuan.dart`; guard: pencari aktif, bukan penghuni aktif, kamar kosong, kos publik; keputusan hanya oleh pemilik kos tersebut. Terima = transaksi buat penghuni + tautkan akun + tolak otomatis pengajuan lain untuk kamar itu.
+- UI: tombol *Ajukan sewa* di Detail Kos (`pengajuan_sheet.dart`), status/batal di Kos Saya, halaman *Pengajuan Sewa* pemilik (`pemilik/pengajuan_page.dart`) dari Dashboard & Daftar Penghuni. Hapus user pencari ikut menghapus pengajuannya.
+- PRD 5.6 (PNJ-1..6), skema bagian 7, CLAUDE.md, README diperbarui. Tes ditambahkan di `test/database_rules_test.dart` (belum dijalankan).
+- Status: diimplementasikan, **belum diuji**. Pembayaran tetap di luar aplikasi.
+
 ### Langkah berikutnya
 
 1. Pengguna menjalankan `flutter analyze` dan memperbaiki/memberi tahu error yang muncul.
@@ -223,3 +233,141 @@ Proyek dibuat di `flutter_app/` (Flutter 3.47.2 stable, Dart 3.13.2; `flutter cr
 ## 12. Contoh instruksi awal untuk Claude Code
 
 > Baca CLAUDE.md, handoff.md, prd.md, design.md, dan index.html. Konversikan Temu Kos menjadi Flutter native Android di flutter_app/ dengan seluruh fungsi PRD menggunakan sqflite. Pertahankan UI yang telah disetujui; buat Splash, Login, dan Registrasi sebagai satu alur auth. Kerjakan modul berurutan, implementasikan validasi/constraint/otorisasi dan persistensi, serta lengkapi CRUD yang belum ada di prototype. Jangan menjalankan pengecekan otomatis; saya akan mereview sendiri. Laporkan progres dan hal yang belum diuji dengan jujur.
+
+
+## Revisi alur sewa — 3 Desember 2026 (tahap pertama)
+
+Revisi ini menggantikan aturan lama bahwa persetujuan langsung membuat penghuni.
+
+1. Pencari mengajukan kamar kosong dengan tanggal mulai (hari ini hingga 90 hari), durasi 1–12 bulan, dan tanggal akhir otomatis. Akhir bersifat eksklusif: mulai 15 Desember selama satu bulan berarti check-out 15 Januari. Tanggal 29–31 disesuaikan ke hari terakhir bulan tujuan; setiap periode dihitung dari tanggal asal agar tidak bergeser terus.
+2. Harga bulanan disalin saat pengajuan dan dipakai untuk kontrak/tagihan. Form menampilkan total sewa dasar; deposit, listrik/air, dan biaya tambahan belum dimodelkan, sehingga tetap dikonfirmasi langsung dengan pemilik.
+3. Pemilik mengonfirmasi reservasi untuk periode yang sama; belum membuat penghuni atau tagihan. Satu akun hanya boleh memiliki satu pengajuan/reservasi terbuka. Kamar berstatus Direservasi, hilang dari pilihan kamar kosong, dan tidak bisa dipakai melalui form penghuni manual atau dihapus. Pengajuan lain untuk kamar tersebut ditolak.
+4. Pencari atau pemilik bisa membatalkan reservasi sebelum check-in untuk melepas kamar. Check-in hanya tersedia mulai tanggal awal dan sebelum akhir kontrak. Pemilik mengonfirmasi kedatangan; tanggal check-in aktual disimpan terpisah dari awal kontrak. Jika datang terlambat, periode dan biaya tetap mengikuti reservasi.
+5. Check-in membuat penghuni aktif, menautkan akun, serta membuat satu tagihan untuk setiap bulan kontrak dalam satu transaksi. Jatuh tempo sama dengan awal masing-masing periode. Kunci bulan adalah bulan awal periode; tampilan form pembayaran menggunakan rentang tanggal lengkap. Harga/label kamar pada tagihan merupakan snapshot.
+6. Pembayaran tetap satu catatan per penghuni/periode; nominal adalah total uang yang sudah diterima. Pembayaran sebagian menyisakan tagihan, tidak boleh melebihi nominal tagihan. Cicilan berikutnya memperbarui total di catatan yang sama; belum ada riwayat transaksi cicilan terpisah. Mengubah/menghapus pembayaran menghitung ulang sisa, dashboard, dan Belum Bayar.
+7. Tagihan dan pembayaran tetap bisa dilihat pencari setelah keluar selama akunnya masih tertaut. Penghuni dengan tagihan tidak bisa dihapus. Check-out membatalkan tagihan periode mendatang yang belum dibayar; periode yang sudah dimulai tidak diprorata, dan periode yang sudah dibayar tetap disimpan untuk penyelesaian langsung dengan pemilik.
+8. Migrasi v2 → v3 tidak menghapus akun, hunian, barang, atau pembayaran. Pengajuan diterima lama yang sudah tertaut tetap tampil Sudah check-in. Penghuni lama/manual tanpa akhir kontrak memakai bulan kalender dan harga snapshot pada migrasi/pencatatan. Pembayaran lama diimpor sebagai tagihan lunas sebesar nominal tercatat karena harga kontrak historis tidak tersedia; hanya bulan berjalan yang dibuat baru jika belum ada tagihan. Tidak dibuat tunggakan historis yang tidak diketahui.
+
+**Batas tahap ini:** kamar masih ditahan secara keseluruhan sampai check-in/pembatalan; belum menerima beberapa reservasi berurutan untuk kamar sama, pencarian berdasarkan tanggal, kedaluwarsa otomatis/no-show, perpanjangan kontrak, pengajuan keluar oleh penghuni, deposit, atau pengembalian dana. Akhir kontrak tidak otomatis mencatat check-out atau melepas kamar. Hunian dengan kontrak tidak dapat dipindah kamar atau diubah tanggal check-in-nya lewat form penghuni biasa; selesaikan hunian lalu buat reservasi baru. Penghuni lama/manual tetap menggunakan alur sebelumnya. Semua operasi tetap lokal satu perangkat.
+
+**Review manual yang disarankan (belum dijalankan):**
+
+1. Login Dimas, pilih kamar kosong, mulai hari ini dan durasi tiga bulan; periksa tanggal akhir serta total. Coba juga akhir bulan.
+2. Login pemilik terkait, konfirmasi; pastikan kamar Direservasi, akun Dimas belum menjadi penghuni, dan tagihan belum ada.
+3. Konfirmasi check-in; login Dimas untuk melihat Kos Saya dan tiga tagihan. Coba pengajuan mulai masa depan: check-in harus ditolak sebelum tanggalnya.
+4. Catat pembayaran sebagian, periksa sisa di kedua role dan Belum Bayar; ubah total menjadi penuh, kemudian hapus catatan untuk melihat sisa kembali.
+5. Batalkan reservasi lain dan pastikan kamar dapat diajukan kembali. Ubah harga kamar setelah pengajuan; tagihan kontrak harus tetap memakai harga pengajuan.
+6. Pada salinan instalasi v2, buka versi baru dan periksa akun/hunian/pembayaran tetap ada. Restart dan cek tagihan tidak berganda. Setelah check-out, periksa riwayat tagihan pencari masih tersedia.
+
+Implementasi ditinjau dari source saja. `flutter analyze`, `flutter test`, build, run, dan emulator **belum dijalankan**, sesuai preferensi pengguna. Skenario database diperbarui dan tes migrasi/akhir bulan ditambahkan untuk dijalankan ketika pengguna meminta.
+
+## Tahap kedua — perpanjangan dan pengajuan keluar (3 Desember 2026)
+
+Pengguna meminta kedua fitur diteruskan setelah tahap reservasi/check-in/tagihan. Status: diimplementasikan dari source, belum diuji. Bagian ini memperbarui batas tahap pertama yang sebelumnya menunda perpanjangan dan pengajuan keluar.
+
+- DB dinaikkan **v3 → v4** dengan tabel `sewa_lanjutan`: tipe perpanjangan/keluar, status menunggu/disetujui/ditolak/dibatalkan/selesai, snapshot periode/harga/nama, tanggal keputusan dan keluar aktual. Partial UNIQUE membatasi satu pengajuan terbuka per penghuni; FK menjaga riwayat dan mengizinkan akun dihapus tanpa menghapus hunian.
+- Model/DAO baru: `lib/models/sewa_lanjutan.dart`, `lib/database/sewa_lanjutan_dao.dart`. Seluruh operasi memeriksa akun/role, hunian aktif atau kepemilikan kos, dan menjalankan keputusan/check-out dalam transaksi.
+- UI bersama `lib/pages/shared/sewa_lanjutan_page.dart` dapat dibuka pencari dari Kos Saya; pemilik dari Dashboard dan Daftar Penghuni. Ada form harga/periode, status, filter tindak lanjut/riwayat, pembatalan, keputusan dengan alasan, dan check-out aktual.
+- Konfirmasi perpanjangan menambah 1–12 bulan dari akhir kontrak sebagai siklus baru; harga dikunci saat penghuni mengajukan. Tagihan tambahan dibuat atomik dan tagihan lama tetap. Hunian lama tanpa akhir mendapat kontrak tambahan mulai tanggal 1 bulan depan. Kontrak lewat waktu tidak diperpanjang melalui alur ini.
+- `TagihanDao.syncIn` tidak lagi meregenerasi periode kontrak tetap memakai harga awal; tagihan kontrak dibuat saat check-in dan perpanjangan, sehingga tarif tambahan terjaga. Sewa pada Kos Saya mengikuti tarif periode yang telah mulai, tidak langsung berubah menjadi tarif tambahan masa depan.
+- `PenghuniDao.checkoutIn` dipakai alur pengajuan baru dan Penghuni Keluar lama. Persetujuan keluar belum melepas kamar. Check-out aktual menutup relasi, menuntaskan pengajuan keluar, membatalkan perpanjangan menunggu, dan menyelaraskan tagihan. Belum ada prorata/refund otomatis.
+- Riwayat pengajuan mencegah penghapusan penghuni. Perubahan kamar/akun/tanggal masuk ditolak selama pengajuan terbuka; keputusan tidak dapat diulang. Penghapusan akun mempertahankan snapshot dan riwayat untuk pemilik.
+
+Review manual dan batas rinci ada di README bagian tahap kedua. Skenario uji baru mencakup harga terkunci, penolakan/pembatalan, isolasi akun/pemilik, checkout aktual vs rencana, integrasi checkout manual, hunian bulanan lama dan migrasi v3 → v4. Tes, analyze, build, run, emulator **tidak dijalankan** sesuai preferensi pengguna. Belum ada commit/push.
+
+
+## Penutupan empat pekerjaan — 3 Desember 2026
+
+Pengguna menyetujui validasi, ketersediaan per periode, rincian biaya, serta pembatalan/tidak datang. Analyze dan tes kini diizinkan untuk scope ini; catatan belum diuji sebelumnya merupakan riwayat tahap terdahulu.
+
+- **Validasi:** analyze bersih; **50 tes lulus**. Lint dibersihkan dan `DataLoader` menghapus data lama ketika dependency periode berubah serta mengabaikan respons lama yang terlambat. Jumlah reservasi dihitung per kamar unik tanpa menggandakan hunian aktif. Build Android dicatat di README bagian Validasi terbaru; belum ada review langsung di HP.
+- **Periode:** `database/availability.dart` dipakai pencarian, pengajuan, persetujuan, check-in, dan perpanjangan. Rentang setengah terbuka; hunian aktif memerlukan jadwal keluar disetujui agar dapat dijual untuk periode selanjutnya. Check-in tetap menolak kamar yang masih dihuni. Penarikan rencana keluar ditolak bila mengganggu reservasi yang sudah dikonfirmasi, termasuk sewa berikutnya milik akun tersebut.
+- **Biaya/deposit:** `models/biaya_sewa.dart`, `database/deposit_dao.dart`, `pages/shared/deposit_page.dart`. Biaya diatur per kamar, disalin ke pengajuan, ditampilkan sebelum kirim; perubahan stale ditolak. Deposit dicatat setelah check-in sebagai total kumulatif manual, terpisah dari tagihan sewa. Tidak ada transaksi uang/refund otomatis.
+- **Pembatalan/no-show:** alasan dari `pages/shared/cancellation_sheet.dart`; status Tidak datang berupa flag pada pembatalan agar skema status lama tetap kompatibel. Hanya pemilik terkait yang boleh menandai, mulai tanggal kedatangan, sebelum check-in. Alasan tampil di kedua role.
+- **DB v5:** kolom aditif pada kamar/pengajuan/penghuni; indeks reservasi tunggal diganti indeks periode dan trigger penolak irisan. Migrasi v2/v3/v4 diuji ke versi terbaru. Deposit lama 0 dan utilitas konfirmasi; data sewa/pembayaran lama tetap. Belum ada commit/push.
+
+README bagian Empat pekerjaan penutup memuat aturan dan lokasi menu. Scope fitur selesai pada empat pekerjaan ini; selanjutnya hanya review/perbaikan alur dan tata letak, tanpa menambah layanan backend atau modul lain.
+
+## Penyesuaian ketentuan tugas — 16 Desember 2026
+
+- **Daftar Barang** memakai `ListView.builder`; header, total, dan filter menjadi item pertama sehingga tampilan tidak berubah. `DataLoader` mendapat parameter opsional `statusFrame` agar header tetap ada saat memuat atau error.
+- **Model `Barang`** punya `fromJson()` dan `toJson()`. `fromMap()` untuk SQLite memakai `fromJson()` karena kuncinya sama.
+- **Pesan error** pada `SelectField`, `DateField`, dan `MonthField` kini hilang setelah nilai valid dipilih. Berlaku untuk semua form yang memakainya.
+- **Penyimpanan tetap SQLite**, sebagai pengembangan dari ketentuan `shared_preferences` + JSON, karena data saling berelasi. `shared_preferences` hanya menyimpan sesi login.
+- **Validasi:** `flutter analyze` bersih, 55 tes lulus (5 baru di `test/barang_test.dart`), build debug berhasil, dan alur daftar serta form barang dicek di emulator API 35. Belum dicek di HP fisik.
+- Temuan lain dan urutan perbaikannya ada di `AUDIT.md`. Belum ada commit/push.
+
+## Perbaikan temuan Tinggi audit — 16 Desember 2026
+
+- **Pindah kamar (8.1):** tarif kamar baru berlaku mulai tagihan bulan berikutnya. Tagihan sampai bulan berjalan diterbitkan dulu dengan tarif dan kamar lama. Deposit mengikuti kamar baru hanya bila belum ada deposit yang dicatat diterima; selain itu deposit tetap dan selisihnya disepakati langsung. Form Ubah Penghuni menjelaskan aturan ini saat kamar lain dipilih.
+- **Data lama:** penghuni yang sudah dipindah sebelum perbaikan ini tetap memakai tarif lama. Tidak ada migrasi, karena tarif yang disepakati tidak dapat ditebak.
+- **Kos Saya (6.1):** penghuni aktif melihat dan dapat membatalkan pengajuan hunian berikutnya, serta melihat satu keputusan terakhir sejak mulai tinggal.
+- **Detail Kos (4.1):** posisi gulir tetap saat tanggal atau durasi diubah. Daftar kamar, jumlah, dan harga periode lama disembunyikan sampai data periode baru selesai dimuat (`DataLoader.keepOnDepsChange`).
+- **Validasi:** `flutter analyze` bersih, 63 tes lulus (8 baru di `test/perbaikan_audit_test.dart`), build debug berhasil, dan ketiga alur dicek di emulator API 35. Belum dicek di HP fisik.
+- Belum ada commit/push.
+
+## Perbaikan temuan Sedang audit — 16 Desember 2026
+
+Semua temuan Sedang selesai kecuali 14.3 dan ditandai di `AUDIT.md`. Perubahan aturan:
+
+- Akun pencari dihubungkan ke penghuni lewat email lengkap dan konfirmasi; daftar semua akun tidak lagi ditampilkan. Pencari bisa melepas tautan yang bukan dari pengajuannya.
+- Koreksi tanggal masuk menyesuaikan tagihan; ditolak bila periode lama sudah dibayar atau beririsan dengan penghuni lain di kamar itu.
+- Penghuni salah input bisa dihapus selama hanya punya tagihan yang belum dibayar.
+- Hapus kamar ditolak bila ada pengajuan menunggu; hapus akun pencari ditolak bila ada reservasi.
+- Pemilik bisa membatalkan rencana keluar yang sudah disetujui; admin bisa meninjau ulang pemilik yang ditolak.
+- Database dari versi lebih baru ditolak tanpa diubah. `createSchema` dibekukan; perubahan skema lewat migrasi baru.
+
+- Keyboard tidak muncul lagi setelah bottom sheet ditutup (`showAppSheet` melepas fokus lebih dulu). Masalah ini ditemukan saat cek emulator.
+
+Tes:
+
+- `test/migrasi_v1_test.dart`: upgrade dari skema v1 yang dibekukan (`test/support/skema_v1.dart`, dari commit `629857d`) ke v5, dibandingkan dengan instalasi baru.
+- `test/aturan_akun_kos_test.dart`, `test/aturan_sewa_test.dart`, `test/perbaikan_sedang_test.dart`: aturan data dan akses.
+- `test/tampilan_sedang_test.dart`: splash, kartu Beranda, Cari, pengajuan, konfirmasi form, `DataLoader`, dan aksi pembaca layar.
+- Penyiapan bersama ada di `test/support/harness.dart`.
+
+**Validasi:** `flutter analyze` bersih, 140 tes lulus, build debug berhasil. Dicek di emulator API 35: hubungkan dan lepas akun penghuni, konfirmasi buang isian, dashboard, Tinjau ulang, pemulihan isian dan foto Form Kos setelah Android menutup aplikasi, dan tab bawah yang bisa diketuk pembaca layar.
+
+Tersisa:
+
+- 14.3: Gradle sudah membaca `android/key.properties`, tetapi keystore kelompok belum ada. Sebelum itu APK rilis tetap memakai kunci debug.
+- Belum dicek di HP fisik atau dengan TalkBack aktif. Batalkan rencana keluar, koreksi tanggal masuk, dan hapus penghuni baru diuji lewat tes, belum dicoba di emulator.
+- Temuan Rendah di `AUDIT.md`. Belum ada commit/push.
+
+## Perbaikan temuan Rendah audit — 16 Desember 2026
+
+Status tiap temuan ada di `AUDIT.md`. Skema tetap DB v5. Perubahan aturan:
+
+- Reservasi yang seluruh periodenya lewat tidak lagi menahan kamar atau mengunci akun. Pengajuan yang tanggal mulainya lewat tidak bisa diterima.
+- Mengubah ulasan tidak mengganti tanggal pembuatannya.
+- Nomor kamar unik tanpa beda kapital juga untuk huruf beraksen. Jumlah barang maksimal 100.000 dijaga di DAO.
+- Membaca daftar tagihan hanya menulis bulan yang belum ada, tidak lagi menulis ulang semua tagihan.
+- Foto kos baru disimpan sebagai nama berkas. Path absolut lama tetap dibaca.
+
+Struktur kode:
+
+- `detail_kos_page.dart` dipecah menjadi `detail_gallery.dart`, `detail_reviews.dart`, dan `detail_section.dart`.
+- `widgets/checkout_impact.dart` dipakai di kedua lembar check-out.
+- `TabVisibility` di `widgets/data_loader.dart` menunda muat ulang tab tersembunyi.
+- `models/favorit.dart` dan `KamarDao.emptyRooms` dihapus karena tidak dipakai.
+
+**Validasi:** `flutter analyze` bersih, 167 tes lulus, build debug berhasil. Dicek di emulator API 35: Cari, Detail Kos, Belum Bayar, catat cicilan, terima pengajuan, Daftar Kos, rincian kamar, lembar Penghuni Keluar, form penghuni, Kelola User, dan Kelola Kos.
+
+Tersisa:
+
+- 14.3: keystore rilis kelompok belum ada.
+- 1.6, 2.4, 2.6 (indeks ganda), 3.4, 7.7, dan 8.9 sengaja dibiarkan; alasannya di `AUDIT.md`.
+- Belum dicek di HP fisik atau dengan TalkBack. Belum ada commit/push.
+
+## Font lokal dan ikon merek — 19 Desember 2026
+
+- **Font (14.7):** DM Sans 400/500/600/700 dipaketkan di `assets/fonts/` beserta lisensi OFL. `google_fonts` tidak lagi mengunduh saat aplikasi berjalan.
+- **Ikon bintang delapan arah (`spark`) dihapus** atas permintaan pengguna karena mirip logo Claude: di kop bottom sheet, Login/Registrasi, Splash, dan kaki Beranda. Menu "Tentang Koswata" memakai ikon rumah. Jangan dipakai lagi; `index.html` sebagai prototipe tidak diubah.
+- **Validasi:** `flutter analyze` bersih, 168 tes lulus, build debug berhasil. Dicek di emulator API 35 dalam mode pesawat tanpa cache font. Belum dicek di HP fisik. Belum ada commit/push.
+
+## Ikon aplikasi — 19 Desember 2026
+
+- Ikon bawaan Flutter diganti logo rumah Koswata (rumah putih, lingkaran hitam) atas persetujuan pengguna. Garisnya sama dengan `_HousePainter` di `splash_page.dart`.
+- Berkas di `android/app/src/main/res/`: `drawable/ic_launcher_foreground.xml`, `values/colors.xml`, `mipmap-anydpi-v26/ic_launcher.xml` (Android 8+), dan PNG `mipmap-*` (Android 7).
+- `values-v31` dan `values-night-v31` mengatur layar pembuka Android 12+. Tanpa itu sistem menggambar rumah putih di latar putih sehingga tidak terlihat.
+- **Validasi:** `flutter analyze` bersih, 168 tes lulus, build debug berhasil. Ikon dan layar pembuka dicek di emulator API 35, mode terang dan gelap. Belum dicek di Android 7 atau HP fisik. Belum ada commit/push.

@@ -72,14 +72,11 @@ class _KamarListPageState extends State<KamarListPage> {
     final g = gutter(context);
     final validScope = _kosId == null || data.kos.any((k) => k.kos.id == _kosId);
     final scoped = data.rooms.where((r) => _kosId == null || r.kosId == _kosId).toList();
-    final empty = scoped.where((r) => !r.occupied).length;
+    final empty = scoped.where((r) => r.available).length;
     final q = _query.text.trim().toLowerCase();
     final results = scoped.where((r) {
-      final type = r.tipe.toLowerCase();
-      // "AC" adalah filter tipe persis; tidak ikut mencocokkan "Non-AC".
-      final matchType = q == 'ac' ? type == 'ac' : type.contains(q);
-      final matchQuery = q.isEmpty || r.nomor.toLowerCase().contains(q) || matchType;
-      final matchStatus = _status.isEmpty || (_status == 'occupied' ? r.occupied : !r.occupied);
+      final matchQuery = q.isEmpty || r.nomor.toLowerCase().contains(q) || roomTypeMatches(r.tipe, q);
+      final matchStatus = _status.isEmpty || (_status == 'occupied' ? r.occupied : _status == 'reserved' ? r.reserved : r.available);
       return matchQuery && matchStatus;
     }).toList();
     final filtered = q.isNotEmpty || _status.isNotEmpty;
@@ -119,7 +116,7 @@ class _KamarListPageState extends State<KamarListPage> {
                         onChanged: (v) => setState(() => _kosId = v),
                       ),
                       const SizedBox(height: 16),
-                      StatGrid(items: [(scoped.length, 'Total kamar'), (empty, 'Kosong'), (scoped.length - empty, 'Terisi')]),
+                      StatGrid(items: [(scoped.length, 'Total kamar'), (empty, 'Kosong'), (scoped.where((r) => r.occupied).length, 'Terisi')]),
                       const SizedBox(height: 16),
                       PillButton(
                         label: 'Tambah Kamar',
@@ -133,10 +130,11 @@ class _KamarListPageState extends State<KamarListPage> {
                       const SizedBox(height: 12),
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         ChoicePill(label: 'Semua', count: scoped.length, selected: _status.isEmpty, onTap: () => setState(() => _status = '')),
+                        ChoicePill(label: 'Direservasi', count: scoped.where((r) => r.reserved).length, selected: _status == 'reserved', onTap: () => setState(() => _status = 'reserved')),
                         ChoicePill(label: 'Kosong', count: empty, selected: _status == 'empty', onTap: () => setState(() => _status = 'empty')),
                         ChoicePill(
                             label: 'Terisi',
-                            count: scoped.length - empty,
+                            count: scoped.where((r) => r.occupied).length,
                             selected: _status == 'occupied',
                             onTap: () => setState(() => _status = 'occupied')),
                       ]),
@@ -188,7 +186,7 @@ class _RoomCard extends StatelessWidget {
           ),
           room.occupied
               ? const StatusBadge(label: 'Terisi')
-              : const StatusBadge(label: 'Kosong', strong: true, icon: 'check'),
+              : StatusBadge(label: room.statusLabel, strong: room.available, icon: room.available ? 'check' : null),
         ]),
         const SizedBox(height: 16),
         Text.rich(TextSpan(children: [
@@ -211,7 +209,7 @@ class _RoomCard extends StatelessWidget {
           AppIcon(room.occupied ? 'user' : 'house', size: 16, color: AppColors.inkMuted),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(room.occupied ? (room.activePenghuniNama ?? 'Penghuni aktif') : 'Siap untuk penghuni baru',
+            child: Text(room.occupied ? (room.activePenghuniNama ?? 'Penghuni aktif') : (room.reserved ? 'Ditahan untuk reservasi · Lihat Pengajuan Sewa' : 'Siap untuk penghuni baru'),
                 style: T.s(11, color: AppColors.inkMuted, height: 20)),
           ),
           PillButton(
@@ -239,6 +237,14 @@ class _RoomCard extends StatelessWidget {
   }
 }
 
+/// Pencocokan tipe kamar dengan kata cari huruf kecil [q]. "ac" dicari sebagai
+/// kata utuh ("AC Deluxe") dan tidak ikut mencocokkan "Non-AC".
+bool roomTypeMatches(String tipe, String q) {
+  final type = tipe.toLowerCase();
+  if (q != 'ac') return type.contains(q);
+  return type.replaceAll(RegExp(r'\bnon[\s-]*ac\b'), '').contains(RegExp(r'\bac\b'));
+}
+
 /// Rincian kamar + hapus (KMR-6: ditolak bila pernah dihuni).
 void _showRoomInfo(BuildContext context, Kamar room) {
   final user = AppScope.read(context).user!;
@@ -257,7 +263,7 @@ void _showRoomInfo(BuildContext context, Kamar room) {
             TextSpan(text: ' / bulan', style: T.s(12, color: AppColors.subtle)),
           ])),
           const SizedBox(height: 12),
-          Text(room.occupied ? 'Ditempati ${room.activePenghuniNama ?? 'penghuni aktif'}' : 'Kamar kosong · Siap ditempati',
+          Text(room.occupied ? 'Ditempati ${room.activePenghuniNama ?? 'penghuni aktif'}' : (room.reserved ? 'Kamar direservasi · Lihat Pengajuan Sewa' : 'Kamar kosong · Siap ditempati'),
               style: T.s(12, color: AppColors.ink, height: 24)),
         ]),
       ),
@@ -280,7 +286,7 @@ void _showRoomInfo(BuildContext context, Kamar room) {
         label: 'Hapus Kamar',
         variant: PillVariant.secondary,
         expand: true,
-        onPressed: room.everOccupied
+        onPressed: room.everOccupied || room.reserved
             ? null
             : () async {
                 Navigator.of(ctx).pop();
@@ -288,7 +294,7 @@ void _showRoomInfo(BuildContext context, Kamar room) {
                   context,
                   title: 'Hapus kamar?',
                   object: SheetObjectCard(icon: 'bed', title: 'Kamar ${room.nomor}', subtitle: '${room.kosNama} · ${Fmt.rupiah(room.harga)}'),
-                  message: 'Kamar ini belum pernah dihuni dan akan dihapus dari kos. Tindakan ini tidak dapat dibatalkan.',
+                  message: 'Kamar ini belum pernah dihuni dan akan dihapus dari kos, termasuk riwayat pengajuan sewanya. Tindakan ini tidak dapat dibatalkan.',
                   confirmLabel: 'Hapus Kamar',
                 );
                 if (!ok || !context.mounted) return;
@@ -299,9 +305,12 @@ void _showRoomInfo(BuildContext context, Kamar room) {
                 });
               },
       ),
-      if (room.everOccupied) ...[
+      if (room.everOccupied || room.reserved) ...[
         const SizedBox(height: 8),
-        Text('Kamar ini pernah memiliki penghuni sehingga tidak dapat dihapus. Riwayatnya tetap disimpan.',
+        Text(
+            room.everOccupied
+                ? 'Kamar ini pernah memiliki penghuni sehingga tidak dapat dihapus. Riwayatnya tetap disimpan.'
+                : 'Kamar ini sedang direservasi. Batalkan reservasinya di Pengajuan Sewa sebelum menghapus kamar.',
             style: T.s(11, color: AppColors.inkMuted, height: 22)),
       ],
     ]),

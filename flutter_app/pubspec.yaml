@@ -1,7 +1,7 @@
 name: temu_kos
 description: "Koswata — pencarian dan pencatatan kos Bali (Flutter native, SQLite lokal)."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.2
@@ -36,3 +36,5 @@ flutter:
     # Foto seed kos (lihat assets/images/README.md). Jika file belum ada,
     # aplikasi memakai URL ilustrasi lalu placeholder rumah monokrom.
     - assets/images/
+    # DM Sans (lisensi OFL). google_fonts mencocokkan nama berkas, jangan diganti.
+    - assets/fonts/

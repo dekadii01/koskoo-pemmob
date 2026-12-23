@@ -6,6 +6,7 @@ import '../utils/password.dart';
 import '../utils/validators.dart';
 import 'app_exception.dart';
 import 'db_helper.dart';
+import 'penghuni_dao.dart';
 
 /// Ringkasan dashboard admin (ADM-1).
 class AdminStats {
@@ -88,20 +89,27 @@ class UserDao {
 
   // ------------------------------------------------------- Pemilik helper
 
-  /// Akun pencari aktif yang dapat dihubungkan ke penghuni (PNG-5): belum
-  /// terhubung ke penghuni aktif lain.
-  Future<List<AppUser>> linkableSeekers(int actorId, {int? exceptPenghuniId}) async {
+  /// Mencari akun pencari lewat email lengkap untuk dihubungkan ke penghuni
+  /// (PNG-5). Pemilik tidak menerima daftar akun, sehingga harus mengetahui
+  /// email penghuninya.
+  Future<AppUser> findLinkable(int actorId, String email, {int? exceptPenghuniId}) async {
     await requireActor(db, actorId, roles: {Role.pemilik});
-    final rows = await db.rawQuery('''
-      SELECT u.* FROM users u
-      WHERE u.role = 'pencari' AND u.status_aktif = 'aktif'
-        AND NOT EXISTS (
-          SELECT 1 FROM penghuni ph
-          WHERE ph.user_id = u.id AND ph.tanggal_keluar IS NULL AND ph.id <> ?
-        )
-      ORDER BY u.nama COLLATE NOCASE
-    ''', [exceptPenghuniId ?? -1]);
-    return rows.map(AppUser.fromMap).toList();
+    final error = V.email(email);
+    if (error != null) throw DataException(error);
+    final rows = await db.query('users',
+        columns: ['id'],
+        where: "email = ? AND role = 'pencari' AND status_aktif = 'aktif'",
+        whereArgs: [V.normalizeEmail(email)],
+        limit: 1);
+    if (rows.isEmpty) {
+      throw const DataException('Tidak ada akun pencari aktif dengan email ini. Periksa penulisannya.');
+    }
+    final id = rows.first['id'] as int;
+    // Akun yang dilepas di form lalu dicari lagi masih tertaut ke penghuni ini.
+    final same = await db.query('penghuni', columns: ['id'],
+        where: 'id = ? AND user_id = ?', whereArgs: [exceptPenghuniId ?? -1, id], limit: 1);
+    if (same.isEmpty) await PenghuniDao.ensureLinkable(db, id, exceptPenghuniId: exceptPenghuniId);
+    return (await findById(id))!;
   }
 
   // ---------------------------------------------------------------- Admin
@@ -139,7 +147,11 @@ class UserDao {
     final rows = await db.rawQuery('''
       SELECT u.*,
         (SELECT COUNT(*) FROM kos k WHERE k.owner_id = u.id) AS kos_count,
-        EXISTS (SELECT 1 FROM penghuni ph WHERE ph.user_id = u.id AND ph.tanggal_keluar IS NULL) AS linked
+        EXISTS (SELECT 1 FROM penghuni ph WHERE ph.user_id = u.id AND ph.tanggal_keluar IS NULL) AS linked,
+        (SELECT COUNT(*) FROM penghuni ph JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
+          WHERE k.owner_id = u.id AND ph.tanggal_keluar IS NULL) AS active_residents,
+        (SELECT COUNT(*) FROM pengajuan pj JOIN kamar km ON km.id = pj.kamar_id JOIN kos k ON k.id = km.kos_id
+          WHERE k.owner_id = u.id AND pj.status = 'diterima' AND pj.penghuni_id IS NULL) AS reservations
       FROM users u
       ORDER BY u.nama COLLATE NOCASE
     ''');
@@ -148,6 +160,8 @@ class UserDao {
               user: AppUser.fromMap(r),
               kosCount: (r['kos_count'] as int?) ?? 0,
               linkedActive: ((r['linked'] as int?) ?? 0) == 1,
+              activeResidents: (r['active_residents'] as int?) ?? 0,
+              reservations: (r['reservations'] as int?) ?? 0,
             ))
         .toList();
   }
@@ -166,6 +180,7 @@ class UserDao {
   ///
   /// - Admin tidak dapat dihapus.
   /// - User yang masih memiliki kos ditolak.
+  /// - Pencari dengan reservasi yang sudah dikonfirmasi ditolak.
   /// - Akun pencari: tautan penghuni dilepas (user_id = NULL), favorit & ulasan
   ///   dihapus dalam transaksi; penghuni, pembayaran, barang tetap ada.
   Future<void> deleteUser(int actorId, int userId) async {
@@ -181,9 +196,15 @@ class UserDao {
       if (kosCount > 0) {
         throw DataException('Akun masih memiliki $kosCount kos sehingga tidak dapat dihapus.');
       }
+      final reserved = await txn.query('pengajuan', columns: ['id'],
+          where: "user_id = ? AND status = 'diterima' AND penghuni_id IS NULL", whereArgs: [userId], limit: 1);
+      if (reserved.isNotEmpty) {
+        throw const DataException('Akun memiliki reservasi yang sudah dikonfirmasi pemilik. Batalkan reservasinya sebelum menghapus akun.');
+      }
       await txn.update('penghuni', {'user_id': null}, where: 'user_id = ?', whereArgs: [userId]);
       await txn.delete('favorit', where: 'user_id = ?', whereArgs: [userId]);
       await txn.delete('ulasan', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('pengajuan', where: 'user_id = ?', whereArgs: [userId]);
       await txn.delete('users', where: 'id = ?', whereArgs: [userId]);
     });
   }
@@ -209,6 +230,21 @@ class UserDao {
         where: 'id = ?',
         whereArgs: [ownerId],
       );
+    });
+  }
+
+  /// Mengembalikan pemilik yang ditolak ke antrean verifikasi. Catatan
+  /// penolakan lama dihapus karena keputusan baru akan menggantikannya.
+  Future<void> reopenOwner(int actorId, int ownerId) async {
+    await db.transaction((txn) async {
+      await requireActor(txn, actorId, roles: {Role.admin});
+      final target = await _userIn(txn, ownerId);
+      if (!target.isPemilik || target.statusVerifikasi != Verification.rejected) {
+        throw const DataException('Tinjau ulang hanya untuk pemilik yang ditolak.');
+      }
+      await txn.update('users',
+          {'status_verifikasi': Verification.pending, 'catatan_penolakan': null, 'diverifikasi_pada': null},
+          where: 'id = ?', whereArgs: [ownerId]);
     });
   }
 

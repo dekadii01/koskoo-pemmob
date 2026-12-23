@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../widgets/bottom_nav.dart';
+import '../../widgets/data_loader.dart';
 import '../shared/profil_page.dart';
 import 'admin_dashboard_page.dart';
 import 'kelola_kos_page.dart';
@@ -23,7 +24,13 @@ class AdminShell extends StatelessWidget {
           bottom: false,
           child: IndexedStack(
             index: index.clamp(0, 4),
-            children: const [AdminDashboardPage(), VerifikasiPage(), KelolaUserPage(), KelolaKosPage(), ProfilPage()],
+            children: [
+              TabVisibility(visible: index == 0, child: const AdminDashboardPage()),
+              TabVisibility(visible: index == 1, child: const VerifikasiPage()),
+              TabVisibility(visible: index == 2, child: const KelolaUserPage()),
+              TabVisibility(visible: index == 3, child: const KelolaKosPage()),
+              TabVisibility(visible: index == 4, child: const ProfilPage()),
+            ],
           ),
         ),
         bottomNavigationBar: RoleBottomNav(

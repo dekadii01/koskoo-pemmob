@@ -7,6 +7,7 @@ import '../utils/clock.dart';
 import '../utils/validators.dart';
 import 'app_exception.dart';
 import 'db_helper.dart';
+import 'tagihan_dao.dart';
 
 class PembayaranInput {
   const PembayaranInput({
@@ -42,15 +43,11 @@ class PembayaranDao {
     JOIN kos k ON k.id = km.kos_id
   ''';
 
-  /// Daftar pembayaran milik pemilik dengan filter kos & bulan (BYR-5, BYR-7).
-  Future<List<Pembayaran>> listForOwner(int actorId, {int? kosId, String? month}) async {
+  /// Daftar pembayaran milik pemilik dengan filter bulan (BYR-5, BYR-7).
+  Future<List<Pembayaran>> listForOwner(int actorId, {String? month}) async {
     final actor = await requireActor(db, actorId, roles: {Role.pemilik});
     final where = ['k.owner_id = ?'];
     final args = <Object?>[actor.id];
-    if (kosId != null) {
-      where.add('k.id = ?');
-      args.add(kosId);
-    }
     if (month != null) {
       where.add('pb.bulan = ?');
       args.add(month);
@@ -74,8 +71,9 @@ class PembayaranDao {
     input.validate();
     return db.transaction((txn) async {
       final actor = await requireActor(txn, actorId, roles: {Role.pemilik});
-      final room = await _ownedResidentRoom(txn, actor.id, input.penghuniId);
+      await _ensureOwnedResident(txn, actor.id, input.penghuniId);
       await _ensureNoDuplicate(txn, input.penghuniId, input.bulan);
+      final room = await _validateBill(txn, input);
       try {
         return await txn.insert('pembayaran', {
           'penghuni_id': input.penghuniId,
@@ -98,8 +96,9 @@ class PembayaranDao {
       final existing = await txn.rawQuery('$_select WHERE pb.id = ? AND k.owner_id = ?', [id, actor.id]);
       if (existing.isEmpty) throw const AccessDenied('Catatan pembayaran tidak tersedia untuk akunmu.');
       final current = Pembayaran.fromMap(existing.first);
-      final room = await _ownedResidentRoom(txn, actor.id, input.penghuniId);
+      await _ensureOwnedResident(txn, actor.id, input.penghuniId);
       await _ensureNoDuplicate(txn, input.penghuniId, input.bulan, exceptId: id);
+      final room = await _validateBill(txn, input);
       try {
         await txn.update(
           'pembayaran',
@@ -128,30 +127,43 @@ class PembayaranDao {
     });
   }
 
-  /// Penghuni aktif tanpa catatan pembayaran bulan berjalan (BYR-4, BYR-8).
-  Future<List<Penghuni>> unpaid(int actorId, {int? kosId}) async {
+  /// Penghuni aktif dengan sisa tagihan bulan berjalan, termasuk cicilan.
+  Future<List<Penghuni>> unpaid(int actorId) async {
     final actor = await requireActor(db, actorId, roles: {Role.pemilik});
-    final month = Clock.currentMonth();
-    final rows = await db.rawQuery('''
-      SELECT ph.*, km.nomor AS kamar_nomor, km.harga AS harga, k.id AS kos_id, k.nama AS kos_nama
-      FROM penghuni ph
-      JOIN kamar km ON km.id = ph.kamar_id
-      JOIN kos k ON k.id = km.kos_id
-      WHERE k.owner_id = ? ${kosId != null ? 'AND k.id = ?' : ''}
-        AND ph.tanggal_keluar IS NULL
-        AND NOT EXISTS (SELECT 1 FROM pembayaran pb WHERE pb.penghuni_id = ph.id AND pb.bulan = ?)
-      ORDER BY ph.nama COLLATE NOCASE
-    ''', [actor.id, if (kosId != null) kosId, month]);
+    await db.transaction((txn) => TagihanDao.syncIn(txn));
+    final rows = await db.rawQuery('''SELECT ph.*, km.nomor AS kamar_nomor,
+      t.jumlah AS harga, t.jumlah - COALESCE(pb.jumlah, 0) AS sisa_tagihan, k.id AS kos_id, k.nama AS kos_nama
+      FROM tagihan t JOIN penghuni ph ON ph.id = t.penghuni_id
+      JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
+      LEFT JOIN pembayaran pb ON pb.penghuni_id = ph.id AND pb.bulan = t.bulan
+      WHERE k.owner_id = ? AND ph.tanggal_keluar IS NULL AND t.bulan = ?
+        AND t.jumlah > COALESCE(pb.jumlah, 0)
+      ORDER BY ph.nama COLLATE NOCASE''', [actor.id, Clock.currentMonth()]);
     return rows.map(Penghuni.fromMap).toList();
+  }
+
+  static Future<String> _validateBill(DatabaseExecutor txn, PembayaranInput input) async {
+    await TagihanDao.syncIn(txn);
+    final bills = await txn.query('tagihan', where: 'penghuni_id = ? AND bulan = ?',
+      whereArgs: [input.penghuniId, input.bulan], limit: 1);
+    if (bills.isEmpty) throw const DataException('Tidak ada tagihan untuk periode ini. Pilih periode pada daftar Tagihan Sewa.');
+    if (input.jumlah > (bills.first['jumlah'] as int)) {
+      throw const DataException('Total pembayaran melebihi nominal tagihan periode ini.');
+    }
+    return bills.first['kamar_nomor'] as String;
   }
 
   /// Ringkasan dashboard pemilik dari data miliknya saja (DSB-1..3).
   Future<OwnerDashboard> dashboard(int actorId) async {
     final actor = await requireActor(db, actorId, roles: {Role.pemilik});
     final month = Clock.currentMonth();
+    await db.transaction((txn) => TagihanDao.syncIn(txn));
     final o = actor.id;
     final row = (await db.rawQuery('''
       SELECT
+        (SELECT COUNT(DISTINCT km.id) FROM pengajuan pj JOIN kamar km ON km.id = pj.kamar_id JOIN kos k ON k.id = km.kos_id
+           WHERE k.owner_id = ? AND $sqlReservationHolds
+             AND NOT EXISTS (SELECT 1 FROM penghuni ph WHERE ph.kamar_id = km.id AND ph.tanggal_keluar IS NULL)) AS reserved_rooms,
         (SELECT COUNT(*) FROM kos WHERE owner_id = ?) AS kos_count,
         (SELECT COUNT(*) FROM kamar km JOIN kos k ON k.id = km.kos_id WHERE k.owner_id = ?) AS total_rooms,
         (SELECT COUNT(*) FROM penghuni ph JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
@@ -161,16 +173,30 @@ class PembayaranDao {
            WHERE k.owner_id = ? AND pb.bulan = ?) AS paid_total,
         (SELECT COUNT(*) FROM penghuni ph JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
            WHERE k.owner_id = ? AND ph.tanggal_keluar IS NULL
-             AND NOT EXISTS (SELECT 1 FROM pembayaran pb WHERE pb.penghuni_id = ph.id AND pb.bulan = ?)) AS unpaid_count,
-        (SELECT COALESCE(SUM(km.harga), 0) FROM penghuni ph JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
-           WHERE k.owner_id = ? AND ph.tanggal_keluar IS NULL
-             AND NOT EXISTS (SELECT 1 FROM pembayaran pb WHERE pb.penghuni_id = ph.id AND pb.bulan = ?)) AS unpaid_total
-    ''', [o, o, o, o, month, o, month, o, month])).first;
+             AND EXISTS (SELECT 1 FROM tagihan t LEFT JOIN pembayaran pb ON pb.penghuni_id = t.penghuni_id AND pb.bulan = t.bulan
+               WHERE t.penghuni_id = ph.id AND t.bulan = ? AND t.jumlah > COALESCE(pb.jumlah, 0))) AS unpaid_count,
+        (SELECT COALESCE(SUM(MAX(t.jumlah - COALESCE(pb.jumlah, 0), 0)), 0)
+           FROM tagihan t JOIN penghuni ph ON ph.id = t.penghuni_id
+           JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
+           LEFT JOIN pembayaran pb ON pb.penghuni_id = ph.id AND pb.bulan = t.bulan
+           WHERE k.owner_id = ? AND ph.tanggal_keluar IS NULL AND t.bulan = ?) AS unpaid_total
+    ''', [o, o, o, o, o, month, o, month, o, month])).first;
+    // Tunggakan bulan-bulan sebelumnya, termasuk dari penghuni yang sudah
+    // keluar, tetapi bukan periode yang dibatalkan karena check-out.
+    final overdue = (await db.rawQuery('''
+      SELECT COUNT(*) AS n, COALESCE(SUM(t.jumlah - COALESCE(pb.jumlah, 0)), 0) AS total
+      FROM tagihan t JOIN penghuni ph ON ph.id = t.penghuni_id
+      JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
+      LEFT JOIN pembayaran pb ON pb.penghuni_id = t.penghuni_id AND pb.bulan = t.bulan
+      WHERE k.owner_id = ? AND t.bulan < ? AND t.jumlah > COALESCE(pb.jumlah, 0)
+        AND (ph.tanggal_keluar IS NULL OR t.mulai < ph.tanggal_keluar)
+    ''', [o, month])).first;
     int v(String k) => (row[k] as int?) ?? 0;
     final active = v('active_residents');
     return OwnerDashboard(
       month: month,
       kosCount: v('kos_count'),
+      reservedRooms: v('reserved_rooms'),
       totalRooms: v('total_rooms'),
       // Satu kamar maksimal satu penghuni aktif, sehingga jumlahnya sama.
       occupiedRooms: active,
@@ -178,17 +204,18 @@ class PembayaranDao {
       paidTotal: v('paid_total'),
       unpaidCount: v('unpaid_count'),
       unpaidTotal: v('unpaid_total'),
+      overdueCount: (overdue['n'] as int?) ?? 0,
+      overdueTotal: (overdue['total'] as int?) ?? 0,
     );
   }
 
-  /// Nomor kamar penghuni saat ini (untuk snapshot) dengan scope pemilik.
-  static Future<String> _ownedResidentRoom(DatabaseExecutor txn, int ownerId, int penghuniId) async {
+  /// Penghuni harus berada di kos milik pemilik ini.
+  static Future<void> _ensureOwnedResident(DatabaseExecutor txn, int ownerId, int penghuniId) async {
     final rows = await txn.rawQuery('''
-      SELECT km.nomor FROM penghuni ph JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
+      SELECT 1 FROM penghuni ph JOIN kamar km ON km.id = ph.kamar_id JOIN kos k ON k.id = km.kos_id
       WHERE ph.id = ? AND k.owner_id = ?
     ''', [penghuniId, ownerId]);
     if (rows.isEmpty) throw const AccessDenied('Penghuni tidak tersedia untuk akunmu.');
-    return rows.first['nomor'] as String;
   }
 
   static Future<void> _ensureNoDuplicate(DatabaseExecutor txn, int penghuniId, String bulan, {int? exceptId}) async {

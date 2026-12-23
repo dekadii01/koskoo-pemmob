@@ -18,6 +18,12 @@ class SessionInvalid extends DataException {
   const SessionInvalid([super.message = 'Sesi berakhir. Silakan masuk kembali.']);
 }
 
+/// Database di perangkat dibuat oleh versi aplikasi yang lebih baru.
+class DatabaseTooNew extends DataException {
+  const DatabaseTooNew()
+      : super('Data di perangkat ini dibuat oleh versi Koswata yang lebih baru. Pasang versi terbaru; datamu tidak diubah.');
+}
+
 /// Menerjemahkan pelanggaran constraint SQLite menjadi pesan ramah.
 DataException friendlyDbError(Object error, {String? unique, String? foreignKey, String? fallback}) {
   if (error is DataException) return error;

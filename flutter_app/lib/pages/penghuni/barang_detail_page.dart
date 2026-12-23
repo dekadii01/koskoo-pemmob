@@ -14,9 +14,16 @@ import '../../widgets/sheet.dart';
 import 'barang_form_page.dart';
 
 /// Detail Barang (BRG-4): seluruh data + tombol ubah dan hapus.
-class BarangDetailPage extends StatelessWidget {
+class BarangDetailPage extends StatefulWidget {
   const BarangDetailPage({super.key, required this.barangId});
   final int barangId;
+  @override
+  State<BarangDetailPage> createState() => _BarangDetailPageState();
+}
+
+class _BarangDetailPageState extends State<BarangDetailPage> {
+  /// Barang baru saja dihapus; halaman sedang menutup.
+  bool _deleted = false;
 
   Future<void> _delete(BuildContext context, int userId, Barang b) async {
     final ok = await showConfirmSheet(
@@ -29,6 +36,7 @@ class BarangDetailPage extends StatelessWidget {
     if (!ok || !context.mounted) return;
     final done = await runAction(context, () => AppDatabase.instance.barang.delete(userId, b.id));
     if (done && context.mounted) {
+      _deleted = true;
       AppScope.read(context).bump();
       Navigator.of(context).pop();
       showToast('Barang berhasil dihapus.');
@@ -41,14 +49,14 @@ class BarangDetailPage extends StatelessWidget {
     final g = gutter(context);
     if (user == null) return const SizedBox.shrink();
     return DataLoader<(Barang, TenancyDetail?)>(
-      deps: [barangId, user.id],
+      deps: [widget.barangId, user.id],
       load: () async {
         final db = AppDatabase.instance;
-        final b = await db.barang.get(user.id, barangId);
+        final b = await db.barang.get(user.id, widget.barangId);
         return (b, await db.penghuni.tenancyDetail(user.id));
       },
       loading: const Scaffold(body: LoadingView()),
-      deniedBuilder: (context, error) => Scaffold(
+      deniedBuilder: (context, error) => _deleted ? const Scaffold(backgroundColor: Colors.white) : Scaffold(
         body: SafeArea(
           child: Column(children: [
             PageHeader(title: 'Detail Barang', onBack: () => Navigator.of(context).maybePop()),

@@ -1,3 +1,5 @@
+import 'biaya_sewa.dart';
+
 class Kamar {
   const Kamar({
     required this.id,
@@ -10,6 +12,8 @@ class Kamar {
     this.activePenghuniId,
     this.activePenghuniNama,
     this.everOccupied = false,
+    this.reserved = false,
+    this.biaya = const BiayaSewa(),
   });
 
   /// ID stabil; tidak berubah ketika nomor kamar diedit.
@@ -25,6 +29,11 @@ class Kamar {
   final int? activePenghuniId;
   final String? activePenghuniNama;
   final bool everOccupied;
+
+  final BiayaSewa biaya;
+  final bool reserved;
+  bool get available => !occupied && !reserved;
+  String get statusLabel => occupied ? 'Terisi' : reserved ? 'Direservasi' : 'Kosong';
 
   bool get occupied => activePenghuniId != null;
   bool get hasAc => fasilitas.contains('AC');
@@ -46,5 +55,7 @@ class Kamar {
         activePenghuniId: m['active_penghuni_id'] as int?,
         activePenghuniNama: m['active_penghuni_nama'] as String?,
         everOccupied: ((m['ever_occupied'] as int?) ?? 0) > 0,
+        reserved: ((m['reserved'] as int?) ?? 0) == 1,
+        biaya: BiayaSewa.fromMap(m),
       );
 }

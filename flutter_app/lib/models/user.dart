@@ -61,6 +61,16 @@ class AppUser {
   bool get isPencari => role == Role.pencari;
   bool get isApprovedOwner => isPemilik && statusVerifikasi == Verification.approved;
 
+  bool sameAs(AppUser o) =>
+      id == o.id &&
+      nama == o.nama &&
+      email == o.email &&
+      role == o.role &&
+      statusAktif == o.statusAktif &&
+      statusVerifikasi == o.statusVerifikasi &&
+      catatanPenolakan == o.catatanPenolakan &&
+      diverifikasiPada == o.diverifikasiPada;
+
   factory AppUser.fromMap(Map<String, Object?> m) => AppUser(
         id: m['id'] as int,
         nama: m['nama'] as String,
@@ -76,8 +86,18 @@ class AppUser {
 
 /// Ringkasan user untuk admin (dengan hitungan relasi).
 class UserSummary {
-  const UserSummary({required this.user, required this.kosCount, required this.linkedActive});
+  const UserSummary({
+    required this.user,
+    required this.kosCount,
+    required this.linkedActive,
+    this.activeResidents = 0,
+    this.reservations = 0,
+  });
   final AppUser user;
   final int kosCount;
   final bool linkedActive;
+
+  /// Penghuni aktif dan reservasi yang dikonfirmasi pada kos miliknya (pemilik).
+  final int activeResidents;
+  final int reservations;
 }

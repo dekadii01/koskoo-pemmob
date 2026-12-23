@@ -7,6 +7,7 @@ import '../utils/clock.dart';
 import '../utils/validators.dart';
 import 'app_exception.dart';
 import 'db_helper.dart';
+import 'availability.dart';
 
 /// Data form kos (KOS-1, KOS-6).
 class KosInput {
@@ -74,7 +75,8 @@ class KosDao {
   ///
   /// [onlyPublic]: hanya pemilik aktif + terverifikasi (CRI-1). Filter
   /// "minimal satu kamar kosong" diterapkan pemanggil via [KosListing.isSearchable].
-  Future<List<KosListing>> listListings({bool onlyPublic = true, Iterable<int>? ids}) async {
+  Future<List<KosListing>> listListings({bool onlyPublic = true, Iterable<int>? ids, String? start, String? end}) async {
+    if (start != null && end != null) Availability.validate(start, end);
     final where = <String>[];
     final args = <Object?>[];
     if (onlyPublic) where.add("u.status_aktif = 'aktif' AND u.status_verifikasi = 'approved'");
@@ -98,9 +100,9 @@ class KosDao {
     final kosIds = kosRows.map((r) => r['id'] as int).toList();
     final roomRows = await db.rawQuery('''
       SELECT km.* FROM kamar km
-      WHERE km.kos_id IN (${List.filled(kosIds.length, '?').join(',')}) AND $sqlRoomIsEmpty
+      WHERE km.kos_id IN (${List.filled(kosIds.length, '?').join(',')}) AND ${start == null || end == null ? sqlRoomIsEmpty : Availability.predicate}
       ORDER BY km.harga, km.nomor COLLATE NOCASE
-    ''', kosIds);
+    ''', [...kosIds, if (start != null && end != null) ...Availability.args(start, end)]);
     final roomsByKos = <int, List<Kamar>>{};
     for (final r in roomRows) {
       final room = Kamar.fromMap(r);
@@ -120,13 +122,13 @@ class KosDao {
   }
 
   /// Kos yang tampil di Beranda/Cari: publik dan punya kamar kosong.
-  Future<List<KosListing>> searchable() async =>
-      (await listListings()).where((l) => l.isSearchable).toList();
+  Future<List<KosListing>> searchable({String? start, String? end}) async =>
+      (await listListings(start: start, end: end)).where((l) => l.isSearchable).toList();
 
   /// Detail kos untuk tamu/pencari. Kos pemilik pending/nonaktif ditolak,
   /// termasuk akses langsung lewat ID (AUTH-8).
-  Future<KosListing> publicDetail(int kosId) async {
-    final rows = await listListings(onlyPublic: false, ids: [kosId]);
+  Future<KosListing> publicDetail(int kosId, {String? start, String? end}) async {
+    final rows = await listListings(onlyPublic: false, ids: [kosId], start: start, end: end);
     if (rows.isEmpty) throw const DataException('Kos ini sudah tidak tersedia.');
     if (!rows.first.isPublic) throw const AccessDenied('Kos ini belum tersedia untuk publik.');
     return rows.first;
@@ -139,7 +141,11 @@ class KosDao {
     final rows = await db.rawQuery('''
       SELECT k.*,
         (SELECT COUNT(*) FROM kamar km WHERE km.kos_id = k.id) AS total_rooms,
-        (SELECT COUNT(*) FROM kamar km WHERE km.kos_id = k.id AND NOT ($sqlRoomIsEmpty)) AS occupied_rooms
+        (SELECT COUNT(*) FROM kamar km WHERE km.kos_id = k.id AND EXISTS
+          (SELECT 1 FROM penghuni ph WHERE ph.kamar_id = km.id AND ph.tanggal_keluar IS NULL)) AS occupied_rooms,
+        (SELECT COUNT(DISTINCT km.id) FROM pengajuan pj JOIN kamar km ON km.id = pj.kamar_id
+          WHERE km.kos_id = k.id AND $sqlReservationHolds
+            AND NOT EXISTS (SELECT 1 FROM penghuni ph WHERE ph.kamar_id = km.id AND ph.tanggal_keluar IS NULL)) AS reserved_rooms
       FROM kos k WHERE k.owner_id = ?
       ORDER BY k.nama COLLATE NOCASE
     ''', [actor.id]);
@@ -148,6 +154,7 @@ class KosDao {
               kos: Kos.fromMap(r),
               totalRooms: (r['total_rooms'] as int?) ?? 0,
               occupiedRooms: (r['occupied_rooms'] as int?) ?? 0,
+              reservedRooms: (r['reserved_rooms'] as int?) ?? 0,
             ))
         .toList();
   }

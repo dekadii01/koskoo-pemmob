@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../database/db_helper.dart';
 import '../../database/kamar_dao.dart';
 import '../../models/kamar.dart';
+import '../../models/biaya_sewa.dart';
 import '../../models/kos.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
@@ -14,6 +15,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/form_guard.dart';
 import '../../widgets/sheet.dart';
 import 'kos_form_page.dart';
 
@@ -91,6 +93,9 @@ class _KamarFormState extends State<_KamarForm> {
   late final _nomor = TextEditingController(text: widget.room?.nomor ?? '');
   late final _tipe = TextEditingController(text: widget.room?.tipe ?? '');
   late final _harga = TextEditingController(text: widget.room?.harga.toString() ?? '');
+  late final _deposit = TextEditingController(text: (widget.room?.biaya.deposit ?? 0).toString());
+  late String _listrik = widget.room?.biaya.listrik ?? 'konfirmasi';
+  late String _air = widget.room?.biaya.air ?? 'konfirmasi';
   late final Set<String> _facilities = {...?widget.room?.fasilitas};
   bool _saving = false;
   bool _submitted = false;
@@ -98,11 +103,22 @@ class _KamarFormState extends State<_KamarForm> {
 
   bool get _editing => widget.room != null;
 
+  /// Isi form saat dibuka, untuk mengenali perubahan yang belum disimpan.
+  late final String _initial;
+  String _snapshot() => [_kosId, _nomor.text, _tipe.text, _harga.text, _deposit.text, _listrik, _air, ...Ref.roomFacilities.where(_facilities.contains)].join('\n');
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = _snapshot();
+  }
+
   @override
   void dispose() {
     _nomor.dispose();
     _tipe.dispose();
     _harga.dispose();
+    _deposit.dispose();
     super.dispose();
   }
 
@@ -111,13 +127,14 @@ class _KamarFormState extends State<_KamarForm> {
       _submitted = true;
       _serverError = null;
     });
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!validateForm(_form)) return;
     setState(() => _saving = true);
     final input = KamarInput(
       nomor: _nomor.text,
       tipe: _tipe.text,
       harga: int.parse(_harga.text.trim()),
       fasilitas: Ref.roomFacilities.where(_facilities.contains).toList(),
+      biaya: BiayaSewa(deposit: int.parse(_deposit.text.trim()), listrik: _listrik, air: _air),
     );
     final db = AppDatabase.instance;
     String? error;
@@ -152,7 +169,10 @@ class _KamarFormState extends State<_KamarForm> {
     final g = gutter(context);
     final price = int.tryParse(_harga.text.trim());
     final room = widget.room;
-    return Scaffold(
+    return FormGuard(
+      isDirty: () => _snapshot() != _initial,
+      saving: _saving,
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
@@ -233,6 +253,17 @@ class _KamarFormState extends State<_KamarForm> {
                   const SizedBox(height: 24),
                   const Divider(),
                   const SizedBox(height: 24),
+                  AppTextField(controller: _deposit, label: 'Deposit sekali', prefixText: 'Rp',
+                    keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    helper: 'Isi 0 jika tidak ada deposit. Pengembalian dicatat manual.',
+                    validator: (v) { final n = int.tryParse(v ?? ''); return n == null || n < 0 || n > 1000000000 ? 'Isi deposit 0 sampai Rp 1.000.000.000.' : null; }),
+                  const SizedBox(height: 16),
+                  for (final utility in ['Listrik', 'Air']) ...[
+                    SelectField<String>(label: utility, value: utility == 'Listrik' ? _listrik : _air,
+                      options: [for (final value in BiayaSewa.options) SelectOption(value, BiayaSewa.label(value))],
+                      onChanged: (v) => setState(() { if (utility == 'Listrik') { _listrik = v ?? 'konfirmasi'; } else { _air = v ?? 'konfirmasi'; } })),
+                    const SizedBox(height: 16),
+                  ],
                   Text('Fasilitas kamar', style: T.section()),
                   const SizedBox(height: 8),
                   Text('Pilih yang tersedia di kamar ini.', style: T.s(12, color: AppColors.inkMuted, height: 24)),
@@ -256,11 +287,19 @@ class _KamarFormState extends State<_KamarForm> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(room?.occupied == true ? 'Sedang ditempati' : 'Kamar kosong', style: T.s(13, weight: T.w500, color: AppColors.inkStrong)),
+                          Text(
+                              room?.occupied == true
+                                  ? 'Sedang ditempati'
+                                  : room?.reserved == true
+                                      ? 'Sudah direservasi'
+                                      : 'Kamar kosong',
+                              style: T.s(13, weight: T.w500, color: AppColors.inkStrong)),
                           const SizedBox(height: 4),
                           Text(
                             room?.occupied == true
                                 ? 'Mengubah detail kamar tidak mengubah penghuni yang menempatinya.'
+                                : room?.reserved == true
+                                ? 'Kamar ditahan untuk reservasi sampai check-in. Harga dan biaya pada reservasi yang sudah ada tidak ikut berubah.'
                                 : 'Status akan menjadi terisi saat kamar dihubungkan ke penghuni aktif.',
                             style: T.s(11, color: AppColors.inkMuted, height: 24),
                           ),
@@ -285,6 +324,7 @@ class _KamarFormState extends State<_KamarForm> {
           ),
         ),
       ]),
+      ),
     );
   }
 }
@@ -302,6 +342,7 @@ class _FacilityPill extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: selected ? AppColors.inkStrong : Colors.white,
         shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.inkStrong : AppColors.borderAction)),

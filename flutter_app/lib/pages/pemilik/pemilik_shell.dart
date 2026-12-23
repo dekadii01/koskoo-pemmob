@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../widgets/bottom_nav.dart';
+import '../../widgets/data_loader.dart';
 import '../shared/profil_page.dart';
 import 'dashboard_pemilik_page.dart';
 import 'kamar_list_page.dart';
@@ -9,7 +10,7 @@ import 'pembayaran_list_page.dart';
 import 'penghuni_list_page.dart';
 
 /// Shell pemilik: Dashboard · Kamar · Penghuni · Pembayaran · Profil.
-/// Bar memakai padding horizontal 20/24 px.
+/// Bar memakai padding horizontal 8 px (lihat `navGutter`).
 class PemilikShell extends StatelessWidget {
   const PemilikShell({super.key});
 
@@ -24,12 +25,12 @@ class PemilikShell extends StatelessWidget {
           bottom: false,
           child: IndexedStack(
             index: index.clamp(0, 4),
-            children: const [
-              DashboardPemilikPage(),
-              KamarListPage(asTab: true),
-              PenghuniListPage(asTab: true),
-              PembayaranListPage(asTab: true),
-              ProfilPage(),
+            children: [
+              TabVisibility(visible: index == 0, child: const DashboardPemilikPage()),
+              TabVisibility(visible: index == 1, child: const KamarListPage(asTab: true)),
+              TabVisibility(visible: index == 2, child: const PenghuniListPage(asTab: true)),
+              TabVisibility(visible: index == 3, child: const PembayaranListPage(asTab: true)),
+              TabVisibility(visible: index == 4, child: const ProfilPage()),
             ],
           ),
         ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
 import '../app/theme.dart';
-import 'app_icon.dart';
 import 'common.dart';
 
 /// Toast pil `#262626`, teks putih 13 px, ~2,6 detik (design.md bagian 7).
@@ -35,12 +34,15 @@ void showToast(String message) {
 }
 
 /// Bottom sheet beradius besar pengganti modal generik (design.md "Dialog").
-Future<T?> showAppSheet<T>(
+Future<Result?> showAppSheet<Result>(
   BuildContext context, {
   required String title,
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<T>(
+  // Tanpa ini Flutter mengembalikan fokus ke kolom teks saat sheet ditutup,
+  // sehingga keyboard muncul lagi dan menutupi hasil pilihan.
+  FocusManager.instance.primaryFocus?.unfocus();
+  return showModalBottomSheet<Result>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -86,12 +88,8 @@ class AppSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(children: [
-                          const AppIcon('spark', size: 14, color: Color(0xFF909090), strokeWidth: 1.2),
-                          const SizedBox(width: 6),
-                          Text('KOSWATA',
-                              style: T.s(10, weight: T.w500, color: const Color(0xFF909090), spacing: 2, height: 16)),
-                        ]),
+                        Text('KOSWATA',
+                            style: T.s(10, weight: T.w500, color: const Color(0xFF909090), spacing: 2, height: 16)),
                         const SizedBox(height: 8),
                         Semantics(
                           header: true,

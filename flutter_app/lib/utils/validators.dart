@@ -34,6 +34,7 @@ class Ref {
   static const itemConditions = ['Baik', 'Rusak'];
 
   static const maxRupiah = 1000000000;
+  static const maxItems = 100000;
 
   // Batas wilayah Bali untuk titik lokasi (KOS-5).
   static const latMin = -9.0;
@@ -81,13 +82,14 @@ class V {
     return null;
   }
 
-  /// Nomor HP/WhatsApp: hanya angka dan pemisah umum, 10–14 digit.
+  /// Nomor HP/WhatsApp Indonesia: angka dan pemisah umum, 10–14 digit.
   static String? phone(String? value, {String label = 'Nomor HP'}) {
     final raw = (value ?? '').trim();
     if (raw.isEmpty) return '$label wajib diisi.';
     if (!RegExp(r'^\+?[\d\s().-]+$').hasMatch(raw)) return 'Isi $label yang valid, 10–14 digit.';
     final digits = normalizePhone(raw);
     if (!RegExp(r'^\d{10,14}$').hasMatch(digits)) return 'Isi $label yang valid, 10–14 digit.';
+    if (!RegExp(r'^(0|62|620)?8').hasMatch(digits)) return 'Awali $label dengan 08 atau 62.';
     return null;
   }
 
@@ -103,13 +105,14 @@ class V {
 
   static bool validRupiah(int value) => value > 0 && value <= Ref.maxRupiah;
 
-  /// Jumlah barang: bilangan bulat minimal 1.
+  /// Jumlah barang: bilangan bulat 1 sampai [Ref.maxItems].
   static String? quantity(String? value) {
     final raw = (value ?? '').trim();
     final parsed = int.tryParse(raw);
-    if (raw.isEmpty || !RegExp(r'^\d+$').hasMatch(raw) || parsed == null || parsed < 1 || parsed > 100000) {
+    if (raw.isEmpty || !RegExp(r'^\d+$').hasMatch(raw) || parsed == null || parsed < 1) {
       return 'Jumlah harus berupa angka bulat minimal 1.';
     }
+    if (parsed > Ref.maxItems) return 'Jumlah maksimal 100.000 unit.';
     return null;
   }
 
@@ -120,8 +123,6 @@ class V {
     if (value.compareTo(Clock.today()) > 0) return '$label tidak boleh di masa depan.';
     return null;
   }
-
-  static bool validPastDate(String? value) => pastOrToday(value) == null;
 
   /// Periode sewa `YYYY-MM` antara 2000-01 dan 2100-12.
   static String? month(String? value) {
@@ -154,9 +155,10 @@ class V {
   static String? kosType(String? value) => Ref.kosTypes.contains(value) ? null : 'Pilih tipe kos.';
 
   static String? reviewComment(String? value) {
-    final text = (value ?? '').trim();
-    if (text.length < 5) return 'Tulis komentar minimal 5 karakter.';
-    if (text.length > 600) return 'Komentar maksimal 600 karakter.';
+    // Hitungan karakter disamakan dengan length() pada CHECK SQLite.
+    final length = (value ?? '').trim().runes.length;
+    if (length < 5) return 'Tulis komentar minimal 5 karakter.';
+    if (length > 600) return 'Komentar maksimal 600 karakter.';
     return null;
   }
 

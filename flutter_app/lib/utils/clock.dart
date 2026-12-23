@@ -36,6 +36,15 @@ class Clock {
     return dateKey(d);
   }
 
+  /// Ulang bulan dari tanggal asal; 31 Januari + 1 bulan menjadi akhir Februari.
+  /// Akhir periode bersifat eksklusif (tanggal check-out).
+  static String addMonths(String date, int months) {
+    final start = parseDate(date)!;
+    final target = DateTime.utc(start.year, start.month + months, 1);
+    final last = DateTime.utc(target.year, target.month + 1, 0).day;
+    return dateKey(DateTime.utc(target.year, target.month, start.day > last ? last : start.day));
+  }
+
   /// Parsing ketat `YYYY-MM-DD`; null jika format atau tanggal tidak valid.
   static DateTime? parseDate(String? value) {
     if (value == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return null;

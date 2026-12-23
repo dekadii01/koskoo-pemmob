@@ -10,6 +10,7 @@ import '../../app/theme.dart';
 import '../../database/db_helper.dart';
 import '../../database/kos_dao.dart';
 import '../../models/kos.dart';
+import '../../utils/kos_draft.dart';
 import '../../utils/photo_storage.dart';
 import '../../utils/validators.dart';
 import '../../widgets/actions.dart';
@@ -17,6 +18,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/form_guard.dart';
 import '../../widgets/kos_image.dart';
 import '../../widgets/map_widgets.dart';
 import '../../widgets/sheet.dart';
@@ -90,6 +92,61 @@ class _KosFormState extends State<_KosForm> {
 
   bool get _editing => widget.kos != null;
 
+  /// Isi form saat dibuka, untuk mengenali perubahan yang belum disimpan.
+  late final String _initial;
+  String _snapshot() => [..._fields().values, _photo, _picked?.path].join('\n');
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = _snapshot();
+    _restoreDraft();
+  }
+
+  Map<String, String?> _fields() => {
+        'nama': _name.text,
+        'wa': _wa.text,
+        'alamat': _address.text,
+        'deskripsi': _desc.text,
+        'luas': _size.text,
+        'lat': _lat.text,
+        'lng': _lng.text,
+        'jenis': _type,
+        'kota': _city,
+      };
+
+  /// Android dapat menghentikan aplikasi saat kamera/galeri terbuka. Isian dan
+  /// foto yang sempat dipilih diambil kembali ketika form dibuka lagi.
+  Future<void> _restoreDraft() async {
+    final draft = await KosDraft.take(widget.userId, widget.kos?.id);
+    if (draft == null || !mounted) return;
+    setState(() {
+      _name.text = draft['nama'] ?? '';
+      _wa.text = draft['wa'] ?? '';
+      _address.text = draft['alamat'] ?? '';
+      _desc.text = draft['deskripsi'] ?? '';
+      _size.text = draft['luas'] ?? '';
+      _lat.text = draft['lat'] ?? '';
+      _lng.text = draft['lng'] ?? '';
+      _type = draft['jenis'];
+      _city = draft['kota'];
+    });
+    _manualPoint();
+    showToast('Isian terakhirmu dipulihkan.');
+    if (!Platform.isAndroid) return;
+    try {
+      final lost = await ImagePicker().retrieveLostData();
+      final file = lost.file;
+      if (file == null || !mounted) return;
+      setState(() {
+        _picked = file;
+        _photoStatus = 'Foto siap digunakan. Tersimpan saat kamu menekan Simpan.';
+      });
+    } catch (_) {
+      // Foto dapat dipilih ulang; isian sudah kembali.
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [_name, _wa, _address, _desc, _size, _lat, _lng]) {
@@ -97,6 +154,8 @@ class _KosFormState extends State<_KosForm> {
     }
     super.dispose();
   }
+
+  String get _idlePhotoStatus => _picked != null || _photo != null ? 'Foto siap digunakan.' : 'Foto opsional.';
 
   Future<void> _pick(ImageSource source) async {
     if (_processing) return;
@@ -106,10 +165,11 @@ class _KosFormState extends State<_KosForm> {
       _photoStatus = 'Menyiapkan foto…';
     });
     try {
+      await KosDraft.save(widget.userId, widget.kos?.id, _fields());
       final file = await ImagePicker().pickImage(source: source, maxWidth: 1280, maxHeight: 1280, imageQuality: 78);
       if (!mounted) return;
       if (file == null) {
-        setState(() => _photoStatus = _picked != null || _photo != null ? 'Foto siap digunakan.' : 'Foto opsional.');
+        setState(() => _photoStatus = _idlePhotoStatus);
         return;
       }
       setState(() {
@@ -122,12 +182,18 @@ class _KosFormState extends State<_KosForm> {
           _photoError = source == ImageSource.camera
               ? 'Kamera tidak dapat dibuka. Periksa izin kamera lalu coba lagi.'
               : 'Galeri tidak dapat dibuka. Periksa izin akses foto lalu coba lagi.';
-          _photoStatus = 'Foto opsional.';
+          _photoStatus = _idlePhotoStatus;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _photoError = 'Foto tidak dapat dibuka. Coba gambar lainnya.');
+      if (mounted) {
+        setState(() {
+          _photoError = 'Foto tidak dapat dibuka. Coba gambar lainnya.';
+          _photoStatus = _idlePhotoStatus;
+        });
+      }
     } finally {
+      await KosDraft.clear();
       if (mounted) setState(() => _processing = false);
     }
   }
@@ -160,10 +226,10 @@ class _KosFormState extends State<_KosForm> {
 
   Future<void> _save() async {
     setState(() => _submitted = true);
-    final valid = _form.currentState?.validate() ?? false;
-    if (!valid || _processing) return;
+    if (_saving || _processing || !validateForm(_form)) return;
     setState(() => _saving = true);
     final db = AppDatabase.instance;
+    final state = AppScope.read(context);
     String? newCopy;
     try {
       if (_picked != null) newCopy = await PhotoStorage.save(_picked!.path);
@@ -179,25 +245,30 @@ class _KosFormState extends State<_KosForm> {
         deskripsi: _desc.text,
         luasKamar: int.tryParse(_size.text.trim()),
       );
-      if (!mounted) return;
+      if (!mounted) {
+        await PhotoStorage.deleteIfOwned(newCopy);
+        return;
+      }
+      String? oldPhoto;
       final ok = await runAction(context, () async {
         if (_editing) {
-          final old = await db.kos.update(widget.userId, widget.kos!.id, input);
-          if (old != null && await db.kos.photoUsage(old) == 0) await PhotoStorage.deleteIfOwned(old);
+          oldPhoto = await db.kos.update(widget.userId, widget.kos!.id, input);
         } else {
           await db.kos.create(widget.userId, input);
         }
       });
-      if (!mounted) return;
-      if (ok) {
-        AppScope.read(context).bump();
-        Navigator.of(context).pop();
-        showToast(_editing ? 'Perubahan kos disimpan.' : 'Kos baru ditambahkan.');
-      } else if (newCopy != null) {
+      if (!ok) {
         await PhotoStorage.deleteIfOwned(newCopy);
+        return;
       }
+      newCopy = null; // sudah dipakai kos yang tersimpan
+      state.bump();
+      await cleanupKosPhoto(oldPhoto);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      showToast(_editing ? 'Perubahan kos disimpan.' : 'Kos baru ditambahkan.');
     } catch (_) {
-      if (newCopy != null) await PhotoStorage.deleteIfOwned(newCopy);
+      await PhotoStorage.deleteIfOwned(newCopy);
       showToast('Foto tidak dapat disimpan ke penyimpanan aplikasi. Coba lagi.');
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -208,7 +279,10 @@ class _KosFormState extends State<_KosForm> {
   Widget build(BuildContext context) {
     final g = gutter(context);
     final hasPhoto = _picked != null || _photo != null;
-    return Scaffold(
+    return FormGuard(
+      isDirty: () => _snapshot() != _initial,
+      saving: _saving,
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
@@ -380,7 +454,10 @@ class _KosFormState extends State<_KosForm> {
                     onInvalid: () => showToast('Pilih titik dalam wilayah Bali.'),
                   ),
                   const SizedBox(height: 8),
-                  Text('Peta memerlukan internet · © OpenStreetMap', style: T.s(10, color: AppColors.subtle, height: 20)),
+                  Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text('Peta memerlukan internet · ', style: T.s(10, color: AppColors.subtle, height: 20)),
+                    const OsmCredit(),
+                  ]),
                   const SizedBox(height: 4),
                   Semantics(
                     liveRegion: true,
@@ -428,6 +505,7 @@ class _KosFormState extends State<_KosForm> {
           ),
         ),
       ]),
+      ),
     );
   }
 
@@ -462,6 +540,7 @@ class _TypeTile extends StatelessWidget {
       button: true,
       label: 'Tipe kos $type',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: selected ? AppColors.inkStrong : Colors.white,
         shape: RoundedRectangleBorder(

@@ -52,6 +52,9 @@ class OwnerDashboard {
     required this.unpaidTotal,
     required this.paidTotal,
     required this.kosCount,
+    this.reservedRooms = 0,
+    this.overdueCount = 0,
+    this.overdueTotal = 0,
   });
   final String month;
   final int totalRooms;
@@ -61,5 +64,10 @@ class OwnerDashboard {
   final int unpaidTotal;
   final int paidTotal;
   final int kosCount;
-  int get emptyRooms => totalRooms - occupiedRooms;
+  final int reservedRooms;
+
+  /// Tagihan belum lunas dari bulan-bulan sebelum [month].
+  final int overdueCount;
+  final int overdueTotal;
+  int get emptyRooms => totalRooms - occupiedRooms - reservedRooms;
 }

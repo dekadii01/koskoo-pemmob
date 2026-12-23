@@ -43,7 +43,7 @@ Aplikasi memiliki tiga role (Pemilik, Pencari/Penghuni, Super Admin) dan berjala
 
 **Bukan tujuan (non-goals).**
 - Sinkronisasi data antar-perangkat atau backend online.
-- Booking dan pembayaran online (payment gateway).
+- Pembayaran online (payment gateway). Booking online antar-perangkat juga di luar scope; yang ada hanya **pengajuan sewa lokal** tanpa pembayaran (bagian 5.6).
 - Chat di dalam aplikasi (kontak lewat WhatsApp).
 - Publikasi ke Play Store.
 
@@ -113,7 +113,7 @@ Catatan: Penghuni bukan role terpisah di database. Ia adalah akun ber-role `penc
 | KMR-3 | Harga Rupiah wajib bilangan bulat lebih dari 0, maksimal Rp 1.000.000.000, mengikuti validasi form yang disetujui. |
 | KMR-4 | **Status kamar (Kosong/Terisi) tidak disimpan**, melainkan dihitung: terisi jika ada penghuni dengan `tanggal_keluar IS NULL`. |
 | KMR-5 | Daftar kamar dapat dicari (nomor/tipe) dan difilter (status, kos). |
-| KMR-6 | Kamar yang pernah memiliki penghuni tidak dapat dihapus; tampilkan pesan alasan. |
+| KMR-6 | Kamar yang pernah memiliki penghuni, sedang direservasi, atau masih punya pengajuan menunggu tidak dapat dihapus; tampilkan pesan alasan. |
 
 **Penghuni**
 
@@ -123,10 +123,10 @@ Catatan: Penghuni bukan role terpisah di database. Ia adalah akun ber-role `penc
 | PNG-2 | Saat tambah hanya kamar kosong dapat dipilih. Saat ubah penghuni aktif, kamar saat ini tetap tersedia bersama kamar kosong pada kos tersebut. Periksa ulang ketersediaan dalam transaksi simpan. |
 | PNG-3 | Satu kamar hanya boleh memiliki satu penghuni aktif (divalidasi di aplikasi dan query). |
 | PNG-4 | Fitur **Penghuni Keluar**: mengisi `tanggal_keluar` sehingga kamar kembali kosong tanpa menghapus riwayat. |
-| PNG-5 | Pemilik dapat menghubungkan penghuni ke akun pencari terdaftar (opsional). Satu akun maksimal terhubung ke satu penghuni aktif. Keluar mengakhiri akses aktif tanpa menghapus barang atau riwayat. |
-| PNG-6 | Penghuni yang memiliki riwayat pembayaran atau barang tidak dapat dihapus; tampilkan pesan alasan. |
+| PNG-5 | Pemilik dapat menghubungkan penghuni ke akun pencari terdaftar (opsional). Satu akun maksimal terhubung ke satu penghuni aktif. Keluar mengakhiri akses aktif tanpa menghapus barang atau riwayat. Pemilik mencari akun dengan email lengkap lalu memastikan nama dan emailnya; daftar semua akun pencari tidak ditampilkan. Pencari dapat melepas tautan yang dibuat pemilik selama belum mencatat barang; hunian dari pengajuan sewa diakhiri lewat pengajuan keluar. |
+| PNG-6 | Penghuni yang memiliki riwayat pembayaran atau barang tidak dapat dihapus; tampilkan pesan alasan. Tagihan yang belum dibayar tidak menahan penghapusan dan ikut terhapus. |
 | PNG-7 | Nomor HP harus berisi angka valid (10-14 digit setelah normalisasi). |
-| PNG-8 | Nama, asal, dan tanggal masuk wajib. Tanggal masuk tidak boleh di masa depan; tanggal keluar berada antara tanggal masuk dan hari ini. Edit riwayat tidak mengaktifkan kembali kamar. |
+| PNG-8 | Nama, asal, dan tanggal masuk wajib. Tanggal masuk tidak boleh di masa depan; tanggal keluar berada antara tanggal masuk dan hari ini. Edit riwayat tidak mengaktifkan kembali kamar. Koreksi tanggal masuk menyesuaikan tagihan, dan ditolak bila periode yang dilepas sudah dibayar atau beririsan dengan penghuni lain di kamar itu. |
 | PNG-9 | Pada mode ubah, kos tetap terikat seperti UI. Perubahan kamar dalam kos yang sama harus menjaga riwayat pembayaran; nomor kamar pada catatan pembayaran dipertahankan sebagai snapshot. |
 
 **Pembayaran**
@@ -164,7 +164,7 @@ Catatan: Penghuni bukan role terpisah di database. Ia adalah akun ber-role `penc
 | CRI-8 | Peta di detail kos menampilkan penanda lokasi (OpenStreetMap lewat `flutter_map`, tanpa API key); tombol "Buka di Google Maps" untuk navigasi. |
 | CRI-9 | Kartu kos di Cari Kos menampilkan foto dan rata-rata rating; hasil dapat diurutkan berdasarkan rating atau harga termurah. |
 | CRI-10 | Beranda mempertahankan stack kartu bergambar: ketuk kartu mengganti kos, panah membuka detail, hati mengubah favorit. Pemilih Mau ngekos di mana? membuka sheet lokasi; menu Cari membuka halaman pencarian terpisah. |
-| CRI-11 | Detail Kos mempertahankan isi/desain yang sudah disetujui. Jangan mengembalikan section Hitung biaya ngekosmu yang dihapus. CTA utama Hubungi WhatsApp, bukan booking/pembayaran online. |
+| CRI-11 | Detail Kos mempertahankan isi/desain yang sudah disetujui. Jangan mengembalikan section Hitung biaya ngekosmu yang dihapus. CTA utama Hubungi WhatsApp; setiap kamar kosong juga punya aksi **Ajukan sewa** (bagian 5.6). Tidak ada pembayaran online. |
 
 **Ulasan dan Rating**
 
@@ -195,12 +195,25 @@ Tersedia untuk akun yang terhubung ke penghuni aktif.
 | ID | Kebutuhan |
 |---|---|
 | ADM-1 | Dashboard: jumlah user per role, jumlah kos, jumlah pemilik menunggu verifikasi. |
-| ADM-2 | Verifikasi pemilik: cari nama/email, filter Menunggu/Disetujui/Ditolak, lihat detail, setujui/tolak akun pending dengan konfirmasi. Simpan tanggal keputusan dan catatan penolakan opsional. |
+| ADM-2 | Verifikasi pemilik: cari nama/email, filter Menunggu/Disetujui/Ditolak, lihat detail, setujui/tolak akun pending dengan konfirmasi. Simpan tanggal keputusan dan catatan penolakan opsional. Pemilik yang ditolak dapat dikembalikan ke Menunggu lewat Tinjau ulang. |
 | ADM-3 | Kelola User: cari nama/email, filter role/status, lihat detail, aktifkan/nonaktifkan, hapus dengan konfirmasi dan guard relasi. Mengubah status aktif tidak mengubah keputusan verifikasi. |
 | ADM-4 | Kelola Kos: seluruh kos/pemilik/wilayah, filter wilayah, detail, status tampil, dan hapus dengan konfirmasi/guard relasi. |
-| ADM-5 | User yang masih memiliki kos tidak dapat dihapus; kos yang masih memiliki kamar tidak dapat dihapus, dengan pesan alasan. |
+| ADM-5 | User yang masih memiliki kos tidak dapat dihapus; kos yang masih memiliki kamar tidak dapat dihapus, dengan pesan alasan. Akun pencari dengan reservasi aktif juga tidak dapat dihapus. |
 | ADM-6 | Akun Super Admin tidak dapat dihapus atau dinonaktifkan. |
 | ADM-7 | Admin dapat melihat dan menghapus ulasan yang tidak pantas dari halaman Kelola Kos. |
+
+### 5.6 Pengajuan Sewa Lokal (keputusan pengguna, 3 Desember 2026)
+
+Booking dibuat di dalam aplikasi agar pemilik tidak perlu menambah penghuni manual untuk calon penghuni yang memakai Koswata. Karena data hanya tersimpan di SQLite satu perangkat, pengajuan dan keputusannya terjadi di perangkat yang sama (pencari dan pemilik login bergantian, sesuai skenario demo). Tidak ada server, notifikasi antar-HP, atau pembayaran.
+
+| ID | Kebutuhan |
+|---|---|
+| PNJ-1 | Akun pencari dapat mengajukan sewa satu kamar kosong dari Detail Kos: nama, nomor HP (10–14 digit), asal, rencana tanggal masuk (hari ini s.d. 90 hari), catatan opsional (maks. 300 karakter). Tamu diminta login. |
+| PNJ-2 | Pengajuan ditolak bila akun sudah menjadi penghuni aktif, masih punya pengajuan `menunggu` (partial UNIQUE index), kamar terisi, atau pemilik kos tidak aktif/terverifikasi. |
+| PNJ-3 | Pencari melihat status pengajuan (Menunggu/Diterima/Ditolak/Dibatalkan, beserta alasan penolakan) di Kos Saya dan dapat membatalkan pengajuan yang masih menunggu. |
+| PNJ-4 | Pemilik melihat pengajuan untuk kamar di kos miliknya (scope `kos.owner_id`) dari Dashboard dan Daftar Penghuni, lalu **Terima** atau **Tolak** (alasan opsional). |
+| PNJ-5 | Terima berjalan dalam satu transaksi: penghuni aktif dibuat dari data pengajuan dengan tanggal masuk ≤ hari ini, akun pencari tertaut, kamar menjadi terisi, dan pengajuan lain yang menunggu untuk kamar itu ditolak otomatis. Aturan PNG-2/3/5 tetap berlaku. |
+| PNJ-6 | Pembayaran tetap disepakati di luar aplikasi dan dicatat pemilik di menu Pembayaran. WhatsApp tetap tersedia untuk bertanya. |
 
 ## 6. Aturan Bisnis (Ringkasan)
 
@@ -237,7 +250,12 @@ barang(id PK, penghuni_id FK->penghuni, nama, kategori, jumlah, kondisi, tanggal
 favorit(id PK, user_id FK->users, kos_id FK->kos, UNIQUE(user_id, kos_id))
 ulasan(id PK, user_id FK->users, kos_id FK->kos, rating, komentar, dibuat_pada,
        UNIQUE(user_id, kos_id))
+pengajuan(id PK, user_id FK->users, kamar_id FK->kamar, nama, no_hp, asal,
+          rencana_masuk, catatan NULL, status, alasan_tolak NULL,
+          penghuni_id FK->penghuni NULL, dibuat_pada, diputuskan_pada NULL)   -- DB versi 2
 ```
+
+Tabel `pengajuan` ditambahkan lewat migrasi `onUpgrade` versi 2 (database lama tidak dihapus). `status`: menunggu/diterima/ditolak/dibatalkan; partial UNIQUE index pada `user_id` ketika `status = 'menunggu'`.
 
 Relasi utama: `users 1-N kos 1-N kamar 1-N penghuni 1-N pembayaran`, `penghuni 1-N barang`, dan `users N-N kos` lewat `favorit` dan `ulasan`.
 
@@ -363,7 +381,7 @@ Kredensial demo dicantumkan di README, password di database tetap berupa hash + 
 | Flutter + Dart, jalan di emulator/HP | Dijalankan langsung di HP fisik |
 | Minimal 6 halaman, bottom navigation | Halaman pada bagian 8; lima menu per role sesuai UI terbaru |
 | Halaman Dashboard | Dashboard Pemilik dan Dashboard Admin |
-| sqflite, minimal 3 tabel, minimal 1 FK | 8 tabel, banyak FK |
+| sqflite, minimal 3 tabel, minimal 1 FK | 9 tabel (8 + pengajuan), banyak FK |
 | CRUD pada setiap data master | Kos, kamar, penghuni, pembayaran, barang, user |
 | `Form` + `TextFormField` + validator | Semua form; field wajib dan angka tervalidasi |
 | Pencarian/filter minimal 1 daftar | Kamar, penghuni, pembayaran, Cari Kos, barang, user |
@@ -443,3 +461,68 @@ Aplikasi dianggap selesai jika:
 - Gunakan widget Flutter, model Dart, repository/DAO, dan SQLite. HTML tidak dimuat sebagai aplikasi utama melalui WebView.
 - Tidak ada kebutuhan migrasi otomatis localStorage browser ke Android; gunakan seed baru yang koheren. Jangan menyalin tombstone, user demo hardcode, atau algoritme UI sebagai pengganti desain relasi DB.
 - Jangan memotong fitur agar cocok dengan prototype; lengkapi yang belum ada sambil mempertahankan UI yang sudah disetujui.
+
+
+## Revisi alur sewa — 3 Desember 2026 (tahap pertama)
+
+Revisi ini menggantikan aturan lama bahwa persetujuan langsung membuat penghuni.
+
+1. Pencari mengajukan kamar kosong dengan tanggal mulai (hari ini hingga 90 hari), durasi 1–12 bulan, dan tanggal akhir otomatis. Akhir bersifat eksklusif: mulai 15 Desember selama satu bulan berarti check-out 15 Januari. Tanggal 29–31 disesuaikan ke hari terakhir bulan tujuan; setiap periode dihitung dari tanggal asal agar tidak bergeser terus.
+2. Harga bulanan disalin saat pengajuan dan dipakai untuk kontrak/tagihan. Form menampilkan total sewa dasar; deposit, listrik/air, dan biaya tambahan belum dimodelkan, sehingga tetap dikonfirmasi langsung dengan pemilik.
+3. Pemilik mengonfirmasi reservasi untuk periode yang sama; belum membuat penghuni atau tagihan. Satu akun hanya boleh memiliki satu pengajuan/reservasi terbuka. Kamar berstatus Direservasi, hilang dari pilihan kamar kosong, dan tidak bisa dipakai melalui form penghuni manual atau dihapus. Pengajuan lain untuk kamar tersebut ditolak.
+4. Pencari atau pemilik bisa membatalkan reservasi sebelum check-in untuk melepas kamar. Check-in hanya tersedia mulai tanggal awal dan sebelum akhir kontrak. Pemilik mengonfirmasi kedatangan; tanggal check-in aktual disimpan terpisah dari awal kontrak. Jika datang terlambat, periode dan biaya tetap mengikuti reservasi.
+5. Check-in membuat penghuni aktif, menautkan akun, serta membuat satu tagihan untuk setiap bulan kontrak dalam satu transaksi. Jatuh tempo sama dengan awal masing-masing periode. Kunci bulan adalah bulan awal periode; tampilan form pembayaran menggunakan rentang tanggal lengkap. Harga/label kamar pada tagihan merupakan snapshot.
+6. Pembayaran tetap satu catatan per penghuni/periode; nominal adalah total uang yang sudah diterima. Pembayaran sebagian menyisakan tagihan, tidak boleh melebihi nominal tagihan. Cicilan berikutnya memperbarui total di catatan yang sama; belum ada riwayat transaksi cicilan terpisah. Mengubah/menghapus pembayaran menghitung ulang sisa, dashboard, dan Belum Bayar.
+7. Tagihan dan pembayaran tetap bisa dilihat pencari setelah keluar selama akunnya masih tertaut. Penghuni dengan tagihan tidak bisa dihapus. Check-out membatalkan tagihan periode mendatang yang belum dibayar; periode yang sudah dimulai tidak diprorata, dan periode yang sudah dibayar tetap disimpan untuk penyelesaian langsung dengan pemilik.
+8. Migrasi v2 → v3 tidak menghapus akun, hunian, barang, atau pembayaran. Pengajuan diterima lama yang sudah tertaut tetap tampil Sudah check-in. Penghuni lama/manual tanpa akhir kontrak memakai bulan kalender dan harga snapshot pada migrasi/pencatatan. Pembayaran lama diimpor sebagai tagihan lunas sebesar nominal tercatat karena harga kontrak historis tidak tersedia; hanya bulan berjalan yang dibuat baru jika belum ada tagihan. Tidak dibuat tunggakan historis yang tidak diketahui.
+
+**Batas tahap ini:** kamar masih ditahan secara keseluruhan sampai check-in/pembatalan; belum menerima beberapa reservasi berurutan untuk kamar sama, pencarian berdasarkan tanggal, kedaluwarsa otomatis/no-show, perpanjangan kontrak, pengajuan keluar oleh penghuni, deposit, atau pengembalian dana. Akhir kontrak tidak otomatis mencatat check-out atau melepas kamar. Hunian dengan kontrak tidak dapat dipindah kamar atau diubah tanggal check-in-nya lewat form penghuni biasa; selesaikan hunian lalu buat reservasi baru. Penghuni lama/manual tetap menggunakan alur sebelumnya. Semua operasi tetap lokal satu perangkat.
+
+**Review manual yang disarankan (belum dijalankan):**
+
+1. Login Dimas, pilih kamar kosong, mulai hari ini dan durasi tiga bulan; periksa tanggal akhir serta total. Coba juga akhir bulan.
+2. Login pemilik terkait, konfirmasi; pastikan kamar Direservasi, akun Dimas belum menjadi penghuni, dan tagihan belum ada.
+3. Konfirmasi check-in; login Dimas untuk melihat Kos Saya dan tiga tagihan. Coba pengajuan mulai masa depan: check-in harus ditolak sebelum tanggalnya.
+4. Catat pembayaran sebagian, periksa sisa di kedua role dan Belum Bayar; ubah total menjadi penuh, kemudian hapus catatan untuk melihat sisa kembali.
+5. Batalkan reservasi lain dan pastikan kamar dapat diajukan kembali. Ubah harga kamar setelah pengajuan; tagihan kontrak harus tetap memakai harga pengajuan.
+6. Pada salinan instalasi v2, buka versi baru dan periksa akun/hunian/pembayaran tetap ada. Restart dan cek tagihan tidak berganda. Setelah check-out, periksa riwayat tagihan pencari masih tersedia.
+
+Implementasi ditinjau dari source saja. `flutter analyze`, `flutter test`, build, run, dan emulator **belum dijalankan**, sesuai preferensi pengguna. Skenario database diperbarui dan tes migrasi/akhir bulan ditambahkan untuk dijalankan ketika pengguna meminta.
+
+## Revisi tahap kedua — perpanjangan dan pengajuan keluar (3 Desember 2026)
+
+Revisi ini memperbarui batas tahap pertama: perpanjangan dan pengajuan keluar kini termasuk implementasi lokal. Pengujian tetap belum dijalankan.
+
+### Perpanjangan sewa
+
+1. Hanya akun pencari yang tertaut pada hunian aktif dapat mengajukan. Tambahan durasi 1–12 bulan. Tanggal mulai adalah akhir kontrak saat ini, dan tanggal akhir tambahan dihitung dari tanggal mulai tambahan sebagai siklus baru dengan penyesuaian akhir bulan.
+2. Form menampilkan periode, harga kamar terbaru dan total tambahan sebelum penghuni mengirim. Harga/periode disalin saat pengajuan; perubahan harga selama form terbuka mewajibkan pengguna memuat ulang penawaran. Pemilik tidak mengubah harga sepihak saat memutuskan.
+3. Pengajuan tidak mengubah kontrak atau tagihan. Persetujuan oleh pemilik kos tersebut memperbarui tanggal akhir hunian dan membuat tagihan setiap bulan tambahan dalam satu transaksi. Tagihan lama, pembayaran, dan harga historis tetap. Tarif hunian yang ditampilkan mengikuti periode yang sudah dimulai.
+4. Hunian lama/manual tanpa akhir kontrak boleh mengajukan tambahan mulai tanggal 1 bulan berikutnya. Persetujuan menjadikannya kontrak dengan akhir yang jelas, tanpa membuat tunggakan historis baru. Hunian dengan akhir kontrak harus mengajukan dan memperoleh keputusan sebelum tanggal akhir; kontrak lewat waktu diselesaikan langsung dengan pemilik lewat check-out/sewa baru.
+5. Pembatalan hanya sebelum keputusan. Perpanjangan disetujui tidak dapat ditarik melalui pembatalan biasa karena telah menjadi kontrak/tagihan. Penolakan memerlukan alasan; tidak mengubah hunian atau tagihan.
+
+### Pengajuan keluar dan check-out
+
+1. Penghuni aktif memilih rencana keluar dari hari ini hingga 365 hari ke depan dan boleh menambahkan catatan. Jika kontrak masih berlaku, rencana tidak boleh melewati akhirnya; perpanjang dahulu jika ingin tinggal lebih lama.
+2. Persetujuan pemilik hanya menyetujui rencana; kamar tetap terisi dan akses penghuni tetap aktif. Penghuni masih bisa menarik rencana yang disetujui sebelum check-out.
+3. Pemilik mengonfirmasi tanggal keluar aktual yang valid, tidak sebelum check-in dan tidak di masa depan. Tanggal aktual boleh berbeda dari rencana. Proses atomik mengakhiri hunian, membuka kamar, menuntaskan pengajuan keluar, serta menyelaraskan tagihan; akses barang aktif berakhir dan riwayat akun tetap tersedia.
+4. Aksi Penghuni Keluar lama memakai proses yang sama, termasuk ketika belum ada pengajuan. Semua perpanjangan yang masih menunggu dibatalkan ketika hunian berakhir. Tagihan mendatang tanpa pembayaran dihapus; tagihan periode terpakai tidak diprorata dan tagihan yang sudah dibayar tetap tersimpan untuk penyelesaian dana langsung.
+
+### Persistensi dan akses
+
+DB **v4** menambahkan tabel `sewa_lanjutan` beserta indeks satu pengajuan terbuka per penghuni. Pengajuan terbuka berarti menunggu keputusan atau pengajuan keluar disetujui yang belum check-out. Satu hunian tidak dapat sekaligus mengajukan perpanjangan dan keluar. Pengajuan disimpan dengan akun pemohon dan snapshot nama; pemilik hanya melihat kos sendiri. Status final tidak dapat diputuskan ulang. Kamar, akun tertaut, dan tanggal masuk tidak boleh diubah saat ada pengajuan terbuka. Hunian dengan riwayat pengajuan tidak dapat dihapus. Migrasi tidak menghapus atau menulis ulang kontrak/tagihan/pembayaran yang sudah ada.
+
+Pencarian berdasarkan tanggal, reservasi kamar berurutan, kedaluwarsa otomatis/no-show, backend, deposit, prorata dan refund otomatis tetap belum termasuk.
+
+
+## Revisi penutup scope — 3 Desember 2026
+
+Empat pekerjaan disetujui: validasi alur, ketersediaan per periode, rincian biaya, dan pembatalan/tidak datang. Revisi ini memperbarui batas tahap sebelumnya yang masih menunda pencarian periode dan deposit.
+
+1. **Periode:** pencari memilih tanggal masuk (hari ini hingga 90 hari) dan durasi 1–12 bulan; akhir otomatis dan eksklusif. Pencarian/Detail Kos/form pengajuan memakai periode sama. Reservasi berurutan boleh, irisan ditolak. Untuk hunian aktif diperlukan rencana keluar disetujui, bukan sekadar tanggal akhir kontrak. Hasil sesuai jadwal tidak menjamin kamar sudah kosong; check-in menunggu check-out aktual. Perpanjangan memeriksa irisan saat pengajuan dan keputusan. Jadwal keluar yang telah menjadi dasar reservasi berikutnya tidak dapat ditarik sebelum reservasi terkait diselesaikan/dibatalkan.
+2. **Biaya:** harga dasar bulanan, deposit sekali 0–Rp 1 miliar, aturan listrik dan air (termasuk/terpisah/konfirmasi). Ditampilkan dan disalin ke pengajuan; harga/biaya berubah ketika form terbuka mewajibkan muat ulang. Utilitas variabel tidak dimasukkan ke total dasar. Tagihan bulanan tetap khusus sewa.
+3. **Deposit manual:** kewajiban deposit disalin ke penghuni saat check-in. Pemilik mencatat total diterima, total dikembalikan, dan catatan; pencari hanya membaca miliknya. Terima tidak boleh melebihi kesepakatan, kembali tidak melebihi terima. Riwayat tetap setelah keluar. Tidak ada transfer, potongan otomatis, maupun refund otomatis. Pembayaran sebelum check-in disepakati langsung; catatan aplikasi dimulai setelah hunian dibuat. Perpanjangan tidak menggandakan deposit.
+4. **Pembatalan/no-show:** alasan wajib pada UI, tersimpan dengan keputusan. No-show hanya oleh pemilik terkait pada/sesudah tanggal mulai, sebelum check-in; membatalkan komitmen periode tanpa denda/refund otomatis. Pembatalan pencari maupun pemilik melepas reservasi untuk periode lain. Tidak ada kedaluwarsa otomatis.
+5. **Persistensi:** DB v5 menambah kolom biaya/deposit/alasan/no-show, mengganti indeks kamar tunggal dengan indeks periode dan trigger penolak irisan. Migrasi mempertahankan akun/hunian/kontrak/tagihan/pembayaran; biaya data lama default deposit 0 dan utilitas konfirmasi.
+
+Hasil validasi 3 Desember: `flutter analyze` bersih, **50 tes lulus** termasuk migrasi dan aturan data baru. Build Android dan review HP dilaporkan di README. Empat pekerjaan ini menutup scope; modul di luar daftar tidak ditambahkan.

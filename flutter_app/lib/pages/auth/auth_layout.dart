@@ -42,8 +42,6 @@ class AuthLayout extends StatelessWidget {
                     CircleIconButton(icon: 'back', label: 'Kembali', onPressed: onBack),
                     const SizedBox(width: 12),
                   ],
-                  const AppIcon('spark', size: 14, color: Color(0xFF909090), strokeWidth: 1.2),
-                  const SizedBox(width: 6),
                   Text('KOSWATA', style: T.s(10, weight: T.w500, color: const Color(0xFF909090), spacing: 2)),
                 ],
               ),

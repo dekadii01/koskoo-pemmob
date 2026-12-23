@@ -11,7 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/data_loader.dart';
 import '../../widgets/form_fields.dart';
 import 'owner_common.dart';
-import 'pembayaran_form_page.dart';
+import '../shared/tagihan_page.dart';
 import 'pemilik_shell.dart';
 
 class _UnpaidData {
@@ -21,8 +21,8 @@ class _UnpaidData {
   final Map<int?, int> activeCount;
 }
 
-/// Belum Bayar (BYR-4, BYR-8): penghuni aktif tanpa catatan pembayaran bulan
-/// berjalan (WITA). CTA memprefill form; bukan perhitungan sisa tagihan.
+/// Belum Bayar: sisa tagihan penghuni aktif pada bulan awal periode (WITA),
+/// termasuk pembayaran sebagian. Tunggakan lintas bulan ada di Tagihan Sewa.
 class BelumBayarPage extends StatefulWidget {
   const BelumBayarPage({super.key, this.kosId});
   final int? kosId;
@@ -66,7 +66,7 @@ class _BelumBayarPageState extends State<BelumBayarPage> {
           final rows = data.unpaid
               .where((p) => (_kosId == null || p.kosId == _kosId) && (q.isEmpty || '${p.nama} ${p.kamarNomor}'.toLowerCase().contains(q)))
               .toList();
-          final total = rows.fold<int>(0, (s, p) => s + p.harga);
+          final total = rows.fold<int>(0, (s, p) => s + p.sisaTagihan);
           final active = data.activeCount[_kosId] ?? 0;
           return ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -86,13 +86,13 @@ class _BelumBayarPageState extends State<BelumBayarPage> {
                         KosPicker(options: kosFilterOptions(data.kos), value: _kosId, onChanged: (v) => setState(() => _kosId = v)),
                         const SizedBox(height: 20),
                         DarkSummaryCard(
-                          label: 'Sewa belum tercatat',
+                          label: 'Sisa tagihan bulan ini',
                           value: Fmt.rupiah(total),
                           icon: 'bell',
                           valueSize: 31,
                           footer: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(Fmt.month(month), style: T.s(12, color: Colors.white, height: 24)),
-                            Text('${rows.length} penghuni aktif belum tercatat membayar${q.isNotEmpty ? ' · Sesuai pencarian' : ''}',
+                            Text('${rows.length} penghuni aktif belum lunas${q.isNotEmpty ? ' · Sesuai pencarian' : ''}',
                                 style: T.s(11, color: Colors.white.withValues(alpha: .6), height: 20)),
                           ]),
                         ),
@@ -108,12 +108,12 @@ class _BelumBayarPageState extends State<BelumBayarPage> {
                             title: q.isNotEmpty
                                 ? 'Penghuninya belum ketemu.'
                                 : active > 0
-                                    ? 'Semua pembayaran tercatat.'
+                                    ? 'Semua tagihan bulan ini lunas.'
                                     : 'Belum ada penghuni aktif.',
                             message: q.isNotEmpty
                                 ? 'Coba nama atau nomor kamar lain.'
                                 : active > 0
-                                    ? 'Tidak ada penghuni aktif yang belum memiliki catatan pembayaran untuk ${Fmt.month(month)}.'
+                                    ? 'Tidak ada sisa tagihan penghuni aktif untuk ${Fmt.month(month)}.'
                                     : 'Penghuni aktif pada kos pilihanmu akan muncul di sini jika belum tercatat membayar bulan ini.',
                             action: q.isNotEmpty
                                 ? PillButton(label: 'Reset pencarian', height: 44, onPressed: () => setState(_query.clear))
@@ -145,23 +145,23 @@ class _BelumBayarPageState extends State<BelumBayarPage> {
                                   ),
                                 ]),
                                 const SizedBox(height: 16),
-                                Text(Fmt.rupiah(p.harga), style: T.s(25, weight: T.w500, height: 36, spacing: -.7)),
-                                Text('Sewa ${Fmt.month(month)}', style: T.s(11, color: AppColors.subtle, height: 20)),
+                                Text(Fmt.rupiah(p.sisaTagihan), style: T.s(25, weight: T.w500, height: 36, spacing: -.7)),
+                                Text(p.sisaTagihan < p.harga ? 'Sisa dari ${Fmt.rupiah(p.harga)} · ${Fmt.month(month)}' : 'Sewa ${Fmt.month(month)}', style: T.s(11, color: AppColors.subtle, height: 20)),
                                 const SizedBox(height: 16),
                                 PillButton(
-                                  label: 'Catat Pembayaran',
-                                  icon: 'plus',
+                                  label: 'Lihat tagihan',
+                                  icon: 'receipt',
                                   expand: true,
                                   fontSize: 12,
-                                  semanticLabel: 'Catat pembayaran ${p.nama} bulan ini',
+                                  semanticLabel: 'Lihat tagihan ${p.nama}',
                                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                                      builder: (_) => PembayaranFormPage(kosId: p.kosId, prefillPenghuniId: p.id))),
+                                      builder: (_) => TagihanPage(owner: true, penghuniId: p.id))),
                                 ),
                               ]),
                             ),
                             const SizedBox(height: 12),
                           ],
-                        const FootNote('Berdasarkan catatan pembayaran bulan ini.\nPenghuni yang sudah keluar tidak dihitung.'),
+                        const FootNote('Berdasarkan sisa tagihan bulan ini, termasuk pembayaran sebagian.\nPenghuni yang sudah keluar tidak dihitung.'),
                       ]),
               ),
             ],

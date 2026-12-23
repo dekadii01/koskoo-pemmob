@@ -6,7 +6,6 @@ import '../../database/db_helper.dart';
 import '../../models/kos.dart';
 import '../../models/ulasan.dart';
 import '../../utils/formatters.dart';
-import '../../utils/photo_storage.dart';
 import '../../utils/validators.dart';
 import '../../widgets/actions.dart';
 import '../../widgets/app_icon.dart';
@@ -70,7 +69,7 @@ class _KelolaKosPageState extends State<KelolaKosPage> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: g),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                StatGrid(items: [(all.length, 'Total kos'), (owners, 'Pemilik'), (reviews, 'Ulasan')]),
+                StatGrid(items: [(all.length, 'Total kos'), (owners, 'Pemilik berkos'), (reviews, 'Ulasan')]),
                 const SizedBox(height: 24),
                 SearchField(controller: _query, hint: 'Cari kos, pemilik, atau wilayah…', onChanged: (_) => setState(() {})),
                 const SizedBox(height: 12),
@@ -111,7 +110,7 @@ class _KelolaKosPageState extends State<KelolaKosPage> {
                   )
                 else
                   for (final k in rows) ...[_AdminKosCard(item: k), const SizedBox(height: 16)],
-                const FootNote('Status tampil dihitung dari status pemilik dan kamar kosong.'),
+                const FootNote('Status tampil dihitung dari status pemilik dan kamar kosong hari ini.\nPencarian dengan tanggal mengikuti jadwal kamar.'),
               ]),
             ),
           ],
@@ -334,7 +333,7 @@ Future<void> _deleteKos(BuildContext context, AdminKos item) async {
   await runAction(context, () async {
     final db = AppDatabase.instance;
     final photo = await db.kos.adminDelete(admin.id, item.kos.id);
-    if (photo != null && await db.kos.photoUsage(photo) == 0) await PhotoStorage.deleteIfOwned(photo);
+    await cleanupKosPhoto(photo);
     if (context.mounted) AppScope.read(context).bump();
     showToast('Kos dihapus.');
   });

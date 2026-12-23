@@ -174,6 +174,7 @@ class _BerandaPageState extends State<BerandaPage> {
                     button: true,
                     label: 'Profil kamu',
                     excludeSemantics: true,
+                    onTap: () => state.tab.value = 4,
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () => state.tab.value = 4,
@@ -293,8 +294,6 @@ class _BerandaPageState extends State<BerandaPage> {
             child: Padding(
               padding: EdgeInsets.fromLTRB(g, 0, g, 36),
               child: Column(children: [
-                const AppIcon('spark', size: 20, color: AppColors.subtle2, strokeWidth: 1.2),
-                const SizedBox(height: 8),
                 Text('Tempat pulang. Awal cerita.', style: T.s(12, color: AppColors.inkMuted, height: 20)),
                 const SizedBox(height: 4),
                 Text('Data & foto ilustrasi untuk demo Koswata.', style: T.s(10, color: const Color(0xFFABABAB), height: 16)),

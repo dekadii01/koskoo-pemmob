@@ -8,6 +8,7 @@ class Ulasan {
     required this.dibuatPada,
     this.userNama = '',
     this.kosNama = '',
+    this.kosPublik = true,
   });
 
   final int id;
@@ -19,6 +20,9 @@ class Ulasan {
   final String userNama;
   final String kosNama;
 
+  /// Detail kos masih bisa dibuka pencari (pemilik aktif dan terverifikasi).
+  final bool kosPublik;
+
   factory Ulasan.fromMap(Map<String, Object?> m) => Ulasan(
         id: m['id'] as int,
         userId: m['user_id'] as int,
@@ -28,5 +32,6 @@ class Ulasan {
         dibuatPada: m['dibuat_pada'] as String,
         userNama: (m['user_nama'] as String?) ?? '',
         kosNama: (m['kos_nama'] as String?) ?? '',
+        kosPublik: ((m['kos_publik'] as int?) ?? 1) == 1,
       );
 }

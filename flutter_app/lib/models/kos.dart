@@ -26,7 +26,7 @@ class Kos {
   final String jenis;
   final String noWa;
 
-  /// `asset:<kunci>` untuk foto seed, path absolut untuk foto unggahan, null
+  /// `asset:<kunci>` untuk foto seed, nama file untuk foto unggahan, null
   /// untuk placeholder.
   final String? fotoPath;
   final double latitude;
@@ -113,11 +113,12 @@ class KosListing {
 
 /// Kos milik pemilik dengan statistik kamar.
 class OwnedKos {
-  const OwnedKos({required this.kos, required this.totalRooms, required this.occupiedRooms});
+  const OwnedKos({required this.kos, required this.totalRooms, required this.occupiedRooms, this.reservedRooms = 0});
   final Kos kos;
   final int totalRooms;
   final int occupiedRooms;
-  int get emptyRooms => totalRooms - occupiedRooms;
+  final int reservedRooms;
+  int get emptyRooms => totalRooms - occupiedRooms - reservedRooms;
 }
 
 /// Kos untuk Super Admin.
@@ -147,6 +148,6 @@ class AdminKos {
     if (visible) return 'Tampil di pencarian';
     if (!ownerActive) return 'Akun pemilik nonaktif';
     if (ownerVerification != 'approved') return 'Verifikasi pemilik belum disetujui';
-    return 'Belum ada kamar kosong';
+    return 'Belum ada kamar kosong hari ini';
   }
 }

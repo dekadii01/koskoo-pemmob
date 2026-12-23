@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../app/theme.dart';
-import '../../database/app_exception.dart';
 import '../../database/db_helper.dart';
+import '../../database/pengajuan_dao.dart';
+import '../../utils/clock.dart';
+import '../../widgets/form_fields.dart';
 import '../../models/kos.dart';
 import '../../models/ulasan.dart';
 import '../../models/user.dart';
@@ -18,9 +20,27 @@ import '../../widgets/kos_image.dart';
 import '../../widgets/map_widgets.dart';
 import '../../widgets/sheet.dart';
 import 'contact_sheet.dart';
+import 'detail_gallery.dart';
+import 'detail_reviews.dart';
+import 'detail_section.dart';
+import 'pengajuan_sheet.dart';
+
+/// Maksimal empat kos lain untuk bagian bawah Detail Kos; kota yang sama
+/// didahulukan, sisanya mengikuti urutan nama dari database.
+List<KosListing> otherListings(List<KosListing> all, Kos current) {
+  final rest = all.where((l) => l.kos.id != current.id);
+  return [
+    ...rest.where((l) => l.kos.kota == current.kota),
+    ...rest.where((l) => l.kos.kota != current.kota),
+  ].take(4).toList();
+}
 
 class _DetailData {
-  const _DetailData(this.listing, this.reviews, this.saved, this.others, this.othersFav);
+  const _DetailData(this.start, this.months, this.listing, this.reviews, this.saved, this.others, this.othersFav);
+
+  /// Periode yang dipakai saat data ini dimuat.
+  final String start;
+  final int months;
   final KosListing listing;
   final List<Ulasan> reviews;
   final bool saved;
@@ -31,13 +51,18 @@ class _DetailData {
 /// Detail Kos (CRI-4, CRI-8, CRI-11): isi dan desain yang disetujui tanpa
 /// kalkulasi biaya; CTA Hubungi WhatsApp.
 class DetailKosPage extends StatefulWidget {
-  const DetailKosPage({super.key, required this.kosId});
+  const DetailKosPage({super.key, required this.kosId, this.startDate, this.months = 1});
   final int kosId;
+  final String? startDate;
+  final int months;
   @override
   State<DetailKosPage> createState() => _DetailKosPageState();
 }
 
 class _DetailKosPageState extends State<DetailKosPage> {
+  late String _start = widget.startDate ?? Clock.today();
+  late int _months = widget.months;
+  String get _end => Clock.addMonths(_start, _months);
   final _reviewsKey = GlobalKey();
   final _scroll = ScrollController();
 
@@ -67,11 +92,20 @@ class _DetailKosPageState extends State<DetailKosPage> {
   Future<_DetailData> _load() async {
     final db = AppDatabase.instance;
     final user = AppScope.read(context).user;
-    final listing = await db.kos.publicDetail(widget.kosId);
-    final reviews = await db.ulasan.forKos(widget.kosId);
-    final favs = user != null && user.isPencari ? await db.favorit.kosIds(user.id) : <int>{};
-    final others = (await db.kos.searchable()).where((l) => l.kos.id != widget.kosId).toList();
-    return _DetailData(listing, reviews, favs.contains(widget.kosId), others, favs);
+    final start = _start;
+    final months = _months;
+    final end = _end;
+    final listing = await db.kos.publicDetail(widget.kosId, start: start, end: end);
+    // Future.wait meneruskan error aslinya (mis. SessionInvalid) ke DataLoader.
+    final parts = await Future.wait<Object>([
+      db.ulasan.forKos(widget.kosId),
+      if (user != null && user.isPencari) db.favorit.kosIds(user.id) else Future.value(<int>{}),
+      db.kos.searchable(start: start, end: end),
+    ]);
+    final reviews = parts[0] as List<Ulasan>;
+    final favs = parts[1] as Set<int>;
+    final others = otherListings(parts[2] as List<KosListing>, listing.kos);
+    return _DetailData(start, months, listing, reviews, favs.contains(widget.kosId), others, favs);
   }
 
   @override
@@ -83,7 +117,8 @@ class _DetailKosPageState extends State<DetailKosPage> {
         bottom: false,
         child: DataLoader<_DetailData>(
           load: _load,
-          deps: [user?.id, widget.kosId],
+          deps: [user?.id, widget.kosId, _start, _months],
+          keepOnDepsChange: true,
           deniedBuilder: (context, error) => _Unavailable(message: error.message),
           builder: (context, data) => _content(context, data, user),
         ),
@@ -125,6 +160,8 @@ class _DetailKosPageState extends State<DetailKosPage> {
   Widget _content(BuildContext context, _DetailData data, AppUser? user) {
     final listing = data.listing;
     final kos = listing.kos;
+    // Ketersediaan periode lama tidak boleh tampil untuk periode yang baru.
+    final loadingPeriod = data.start != _start || data.months != _months;
     return Column(
       children: [
         _header(context, onMenu: () => showAppSheet<void>(
@@ -157,16 +194,16 @@ class _DetailKosPageState extends State<DetailKosPage> {
                   ),
                 ),
               ),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _StatsRow(listing: listing)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _StatsRow(listing: listing, loading: loadingPeriod)),
               for (final section in [
                 _aboutSection(context, data),
                 _facilitySection(listing),
-                _roomsSection(context, listing),
+                _roomsSection(context, listing, loading: loadingPeriod),
                 _gallerySection(context, kos),
                 _nearbySection(kos),
                 _locationSection(kos),
                 _ownerSection(context, listing),
-                _ReviewsSection(
+                ReviewsSection(
                   key: _reviewsKey,
                   kos: kos,
                   reviews: data.reviews,
@@ -182,23 +219,20 @@ class _DetailKosPageState extends State<DetailKosPage> {
         ),
         _Footer(
           price: listing.minPrice,
+          loading: loadingPeriod,
           onContact: () => showContactSheet(context, kos: kos, ownerNama: listing.ownerNama),
         ),
       ],
     );
   }
 
-  Widget _section({required List<Widget> children, bool border = true, EdgeInsets? padding}) => Container(
-        padding: padding ?? const EdgeInsets.symmetric(vertical: 24),
-        decoration: BoxDecoration(border: border ? const Border(bottom: BorderSide(color: AppColors.borderCard)) : null),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-      );
-
   Widget _aboutSection(BuildContext context, _DetailData data) {
     final listing = data.listing;
     final rating = listing.ratingAvg;
-    final anyKmDalam = listing.emptyRooms.any((r) => r.kmDalam);
-    return _section(children: [
+    // Kamar mandi dibaca dari kamar kosong; tanpa kamar kosong tidak diketahui.
+    final km = {for (final r in listing.emptyRooms) r.kmDalam ? 'Dalam' : 'Luar'};
+    final bath = km.isEmpty ? '–' : km.length > 1 ? 'Dalam/Luar' : km.first;
+    return DetailSection(children: [
       InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: _jumpToReviews,
@@ -239,7 +273,7 @@ class _DetailKosPageState extends State<DetailKosPage> {
           child: Row(children: [
             for (final (i, item) in [
               ('bed', '1 orang', 'Kapasitas'),
-              ('bath', anyKmDalam ? 'Dalam' : 'Luar', 'Kamar mandi'),
+              ('bath', bath, 'Kamar mandi'),
               ('list', listing.kos.luasKamar != null ? '${listing.kos.luasKamar} m²' : '–', 'Luas kamar'),
             ].indexed) ...[
               if (i > 0) const VerticalDivider(width: 1, color: Color(0xFFE5E5E5)),
@@ -262,7 +296,7 @@ class _DetailKosPageState extends State<DetailKosPage> {
     final all = listing.allFacilities;
     final ordered = Ref.roomFacilities.where(all.contains).toList();
     String label(String f) => switch (f) { 'AC' => 'AC kamar', 'Wi-Fi' => 'Wi-Fi bersama', _ => f };
-    return _section(children: [
+    return DetailSection(children: [
       const SectionTitle('Biar ngekos makin nyaman'),
       const SizedBox(height: 4),
       Text('Fasilitas untuk hari-hari yang lebih praktis.', style: T.body()),
@@ -293,21 +327,31 @@ class _DetailKosPageState extends State<DetailKosPage> {
     ]);
   }
 
-  Widget _roomsSection(BuildContext context, KosListing listing) {
+  Widget _roomsSection(BuildContext context, KosListing listing, {required bool loading}) {
     final rooms = listing.emptyRooms;
-    return _section(children: [
+    return DetailSection(children: [
       Row(children: [
         const Expanded(child: SectionTitle('Pilih kamar yang pas')),
-        Text('${rooms.length} tersedia', style: T.s(11, color: AppColors.inkMuted)),
+        Text(loading ? 'Memuat…' : '${rooms.length} tersedia', style: T.s(11, color: AppColors.inkMuted)),
       ]),
       const SizedBox(height: 4),
       Text('Harga dan fasilitas bisa berbeda di setiap kamar.', style: T.body()),
       const SizedBox(height: 16),
-      if (rooms.isEmpty)
+      DateField(label: 'Tanggal mulai sewa', value: _start, first: Clock.today(), last: PengajuanInput.latestDate,
+        onChanged: (v) => setState(() => _start = v)),
+      const SizedBox(height: 12),
+      SelectField<int>(label: 'Durasi sewa', value: _months,
+        options: [for (var i = 1; i <= 12; i++) SelectOption(i, '$i bulan')],
+        onChanged: (v) => setState(() => _months = v ?? 1)),
+      Text('Sampai ${Fmt.date(_end)} (check-out). Tersedia sesuai jadwal; check-in hanya setelah kamar benar-benar kosong.', style: T.body()),
+      const SizedBox(height: 16),
+      if (loading)
+        const LoadingView()
+      else if (rooms.isEmpty)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(20)),
-          child: Text('Semua kamar sedang terisi. Hubungi pengelola untuk menanyakan ketersediaan berikutnya.',
+          child: Text('Belum ada kamar tersedia sepanjang periode ini. Coba tanggal atau durasi lain.',
               style: T.body()),
         )
       else
@@ -336,16 +380,37 @@ class _DetailKosPageState extends State<DetailKosPage> {
                   SoftBadge(f, background: Colors.transparent, color: AppColors.secondary, border: const Color(0xFFE3E3E3)),
               ]),
               const SizedBox(height: 16),
-              PillButton(
-                label: 'Tanyakan kamar ini',
-                icon: 'chat',
-                variant: PillVariant.secondary,
-                expand: true,
-                height: 44,
-                fontSize: 12,
-                onPressed: () =>
-                    showContactSheet(context, kos: listing.kos, ownerNama: listing.ownerNama, room: room),
-              ),
+              Text(room.biaya.summary(room.harga, _months), style: T.body()),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: PillButton(
+                    label: 'Tanyakan',
+                    icon: 'chat',
+                    variant: PillVariant.secondary,
+                    expand: true,
+                    height: 44,
+                    fontSize: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    semanticLabel: 'Tanyakan kamar ${room.nomor} lewat WhatsApp',
+                    onPressed: () =>
+                        showContactSheet(context, kos: listing.kos, ownerNama: listing.ownerNama, room: room),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: PillButton(
+                    label: 'Ajukan sewa',
+                    icon: 'check',
+                    expand: true,
+                    height: 44,
+                    fontSize: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    semanticLabel: 'Ajukan sewa kamar ${room.nomor}',
+                    onPressed: () => startRentalRequest(context, listing, room, startDate: _start, months: _months),
+                  ),
+                ),
+              ]),
             ]),
           ),
     ]);
@@ -353,7 +418,7 @@ class _DetailKosPageState extends State<DetailKosPage> {
 
   Widget _gallerySection(BuildContext context, Kos kos) {
     final photos = galleryFor(kos);
-    return _section(children: [
+    return DetailSection(children: [
       Row(children: [
         const Expanded(child: SectionTitle('Lihat sudut kamarnya')),
         Text('${photos.length} foto', style: T.s(11, color: AppColors.inkMuted)),
@@ -365,12 +430,12 @@ class _DetailKosPageState extends State<DetailKosPage> {
           Expanded(
             child: Semantics(
               button: true,
-              label: 'Buka foto: ${photos[i].$2}',
+              label: 'Buka foto: ${photos[i].label}',
               child: GestureDetector(
                 onTap: () => showGallery(context, kos.nama, photos, i),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(17),
-                  child: AspectRatio(aspectRatio: .85, child: KosImage(path: photos[i].$1)),
+                  child: AspectRatio(aspectRatio: .85, child: KosImage(path: photos[i].path)),
                 ),
               ),
             ),
@@ -378,11 +443,15 @@ class _DetailKosPageState extends State<DetailKosPage> {
         ],
       ]),
       const SizedBox(height: 8),
-      Text('Foto ilustrasi kamar; bukan foto unit yang ditawarkan.', style: T.s(10, color: AppColors.faint, height: 16)),
+      Text(
+        photos.any((p) => p.fromOwner)
+            ? 'Foto pertama dari pengelola; foto lainnya hanya ilustrasi.'
+            : 'Foto ilustrasi kamar; bukan foto unit yang ditawarkan.',
+        style: T.s(10, color: AppColors.faint, height: 16)),
     ]);
   }
 
-  Widget _nearbySection(Kos kos) => _section(children: [
+  Widget _nearbySection(Kos kos) => DetailSection(children: [
         const SectionTitle('Di sekitar kos'),
         const SizedBox(height: 8),
         Row(children: [
@@ -414,7 +483,7 @@ class _DetailKosPageState extends State<DetailKosPage> {
         Text('Informasi lingkungan perlu dikonfirmasi ke pengelola.', style: T.s(10, color: AppColors.faint, height: 16)),
       ]);
 
-  Widget _locationSection(Kos kos) => _section(children: [
+  Widget _locationSection(Kos kos) => DetailSection(children: [
         const SectionTitle('Temukan lokasinya'),
         const SizedBox(height: 8),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -439,7 +508,7 @@ class _DetailKosPageState extends State<DetailKosPage> {
         ),
       ]);
 
-  Widget _ownerSection(BuildContext context, KosListing listing) => _section(children: [
+  Widget _ownerSection(BuildContext context, KosListing listing) => DetailSection(children: [
         const SectionTitle('Tanya langsung pengelolanya'),
         const SizedBox(height: 16),
         Container(
@@ -505,7 +574,7 @@ class _DetailKosPageState extends State<DetailKosPage> {
     );
   }
 
-  Widget _othersSection(BuildContext context, _DetailData data) => _section(
+  Widget _othersSection(BuildContext context, _DetailData data) => DetailSection(
         border: false,
         padding: const EdgeInsets.only(top: 24),
         children: [
@@ -514,184 +583,21 @@ class _DetailKosPageState extends State<DetailKosPage> {
           Text('Siapa tahu, yang ini juga cocok.', style: T.body()),
           const SizedBox(height: 16),
           if (data.others.isEmpty)
-            Text('Belum ada kos lain dengan kamar kosong.', style: T.body())
+            Text('Belum ada kos lain dengan kamar tersedia pada periode ini.', style: T.body())
           else
             for (final l in data.others) ...[
               KosCard(
                 listing: l,
                 saved: data.othersFav.contains(l.kos.id),
                 onOpen: () => Navigator.of(context)
-                    .pushReplacement(MaterialPageRoute(builder: (_) => DetailKosPage(kosId: l.kos.id))),
+                    .pushReplacement(MaterialPageRoute(
+                        builder: (_) => DetailKosPage(kosId: l.kos.id, startDate: _start, months: _months))),
                 onFavorite: () => toggleFavorite(context, l.kos.id),
               ),
               const SizedBox(height: 12),
             ],
         ],
       );
-}
-
-/// Foto galeri: foto utama kos + foto ilustrasi lain (maks. 3).
-List<(String?, String)> galleryFor(Kos kos) {
-  const labels = ['Kamar utama', 'Sudut belajar', 'Sudut kamar'];
-  final paths = <String?>[kos.fotoPath];
-  for (final key in KosImage.assetKeys) {
-    final p = 'asset:$key';
-    if (paths.length < 3 && p != kos.fotoPath) paths.add(p);
-  }
-  return [for (var i = 0; i < paths.length; i++) (paths[i], labels[i])];
-}
-
-/// Galeri bottom sheet varian foto tanpa handle (design.md "Dialog").
-void showGallery(BuildContext context, String kosName, List<(String?, String)> photos, int initial) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColors.card,
-    barrierColor: const Color(0x661A1A1A),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-    clipBehavior: Clip.antiAlias,
-    builder: (_) => _Gallery(kosName: kosName, photos: photos, initial: initial),
-  );
-}
-
-class _Gallery extends StatefulWidget {
-  const _Gallery({required this.kosName, required this.photos, required this.initial});
-  final String kosName;
-  final List<(String?, String)> photos;
-  final int initial;
-  @override
-  State<_Gallery> createState() => _GalleryState();
-}
-
-class _GalleryState extends State<_Gallery> {
-  late int _index = widget.initial;
-  late final PageController _page = PageController(initialPage: widget.initial);
-
-  @override
-  void dispose() {
-    _page.dispose();
-    super.dispose();
-  }
-
-  void _go(int index) {
-    final n = widget.photos.length;
-    final next = (index + n) % n;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _page.jumpToPage(next);
-    } else {
-      _page.animateToPage(next, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final photos = widget.photos;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    final height = MediaQuery.sizeOf(context).height * .52;
-    return SingleChildScrollView(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        SizedBox(
-          height: height.clamp(240, 460),
-          child: Stack(children: [
-            PageView.builder(
-              controller: _page,
-              itemCount: photos.length,
-              onPageChanged: (i) => setState(() => _index = i),
-              itemBuilder: (_, i) => KosImage(path: photos[i].$1, semanticLabel: photos[i].$2),
-            ),
-            Positioned(
-              left: 20,
-              top: 20,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0x59262626),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: Colors.white.withValues(alpha: .25)),
-                ),
-                child: Text('${Fmt.twoDigits(_index + 1)} / ${Fmt.twoDigits(photos.length)}',
-                    style: T.s(11, weight: T.w500, color: Colors.white, height: 20)),
-              ),
-            ),
-            Positioned(
-              right: 16,
-              top: 16,
-              child: CircleIconButton(
-                icon: 'close',
-                size: 40,
-                iconSize: 16,
-                label: 'Tutup',
-                background: Colors.white.withValues(alpha: .8),
-                border: const Color(0xFFE9E9E9),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-          ]),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, bottom > 28 ? bottom : 28),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('SUDUT KAMAR', style: T.s(10, weight: T.w500, color: const Color(0xFF909090), spacing: 1.8, height: 16)),
-            const SizedBox(height: 6),
-            Row(children: [
-              Expanded(child: Text(photos[_index].$2, style: T.s(26, weight: T.w500, color: AppColors.toast, height: 32, spacing: -.8))),
-              CircleIconButton(
-                icon: 'back',
-                size: 40,
-                iconSize: 16,
-                label: 'Foto sebelumnya',
-                background: Colors.white,
-                border: AppColors.border,
-                onPressed: () => _go(_index - 1),
-              ),
-              const SizedBox(width: 8),
-              CircleIconButton(
-                icon: 'arrow',
-                size: 40,
-                iconSize: 16,
-                label: 'Foto berikutnya',
-                background: AppColors.inkStrong,
-                foreground: Colors.white,
-                onPressed: () => _go(_index + 1),
-              ),
-            ]),
-            const SizedBox(height: 4),
-            Text(widget.kosName, style: T.s(12, color: const Color(0xFF909090), height: 20)),
-            const SizedBox(height: 20),
-            Row(children: [
-              for (var i = 0; i < photos.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Semantics(
-                    button: true,
-                    selected: i == _index,
-                    label: 'Tampilkan ${photos[i].$2}',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: () => _go(i),
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(13),
-                          border: Border.all(color: i == _index ? AppColors.secondary : Colors.transparent, width: 2),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(9),
-                          child: SizedBox(width: 60, height: 48, child: KosImage(path: photos[i].$1)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ]),
-            const SizedBox(height: 16),
-            Text('Foto ilustrasi kamar kos · Sumber di catatan aset', style: T.s(10, color: AppColors.faint, height: 16)),
-          ]),
-        ),
-      ]),
-    );
-  }
 }
 
 class _Hero extends StatelessWidget {
@@ -738,8 +644,9 @@ class _Hero extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.listing});
+  const _StatsRow({required this.listing, required this.loading});
   final KosListing listing;
+  final bool loading;
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 390;
@@ -764,7 +671,7 @@ class _StatsRow extends StatelessWidget {
           ]),
           'Luas kamar',
         ),
-        col(Text(Fmt.twoDigits(listing.emptyRooms.length), style: T.s(31, weight: T.w500, height: 40, spacing: -1)), 'Kamar tersedia'),
+        col(Text(loading ? '–' : Fmt.twoDigits(listing.emptyRooms.length), style: T.s(31, weight: T.w500, height: 40, spacing: -1)), 'Kamar tersedia'),
         col(
           Tooltip(
             message: 'Kos ${kos.jenis.toLowerCase()}',
@@ -778,8 +685,9 @@ class _StatsRow extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.price, required this.onContact});
+  const _Footer({required this.price, required this.loading, required this.onContact});
   final int? price;
+  final bool loading;
   final VoidCallback onContact;
   @override
   Widget build(BuildContext context) {
@@ -794,15 +702,15 @@ class _Footer extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(price == null ? 'Kamar penuh' : Fmt.rupiah(price!),
+              child: Text(loading ? 'Memuat…' : price == null ? 'Kamar penuh' : Fmt.rupiah(price!),
                   style: T.s(wide ? 28 : 22, weight: T.w700, height: 32, spacing: -1)),
             ),
-            Text(price == null ? 'Tanyakan ketersediaan' : 'per bulan', style: T.s(12, color: AppColors.subtle2, height: 16)),
+            Text(price == null && !loading ? 'Tanyakan ketersediaan' : 'per bulan', style: T.s(12, color: AppColors.subtle2, height: 16)),
           ]),
         ),
         const SizedBox(width: 12),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 155),
+          constraints: BoxConstraints(maxWidth: wide ? 180 : 155),
           child: PillButton(
             label: 'Hubungi WhatsApp',
             semanticLabel: 'Hubungi pemilik via WhatsApp',
@@ -840,309 +748,6 @@ class _Unavailable extends StatelessWidget {
       ]);
 }
 
-/// Bagian ulasan: rata-rata dari tabel, ulasan sendiri dapat diubah/hapus.
-class _ReviewsSection extends StatelessWidget {
-  const _ReviewsSection({super.key, required this.kos, required this.reviews, required this.average, required this.user});
-  final Kos kos;
-  final List<Ulasan> reviews;
-  final double? average;
-  final AppUser? user;
-
-  bool get _canReview => user != null && user!.isPencari && user!.id != kos.ownerId;
-
-  Ulasan? get _own {
-    for (final r in reviews) {
-      if (r.userId == user?.id) return r;
-    }
-    return null;
-  }
-
-  Future<void> _edit(BuildContext context) async {
-    final u = user;
-    if (u == null) {
-      await promptLogin(context, message: 'Masuk ke akun pencari untuk menulis ulasan tentang kos ini.');
-      return;
-    }
-    if (!_canReview) {
-      showToast('Ulasan hanya dapat ditulis oleh akun pencari kos.');
-      return;
-    }
-    await showAppSheet<void>(
-      context,
-      title: _own != null ? 'Perbarui ceritamu' : 'Bagaimana pengalamanmu?',
-      builder: (_) => _ReviewEditor(kos: kos, own: _own, userId: u.id),
-    );
-  }
-
-  Future<void> _delete(BuildContext context) async {
-    final u = user;
-    if (u == null) return;
-    final ok = await showConfirmSheet(
-      context,
-      title: 'Hapus ulasanmu?',
-      object: SheetObjectCard(title: kos.nama, subtitle: 'Ulasan dan rating milikmu'),
-      message: 'Ulasan dan ratingmu akan dihapus dari kos ini. Kamu bisa menulis ulasan baru nanti.',
-      confirmLabel: 'Hapus ulasan',
-    );
-    if (!ok || !context.mounted) return;
-    await runAction(context, () async {
-      await AppDatabase.instance.ulasan.deleteOwn(u.id, kos.id);
-      if (context.mounted) AppScope.read(context).bump();
-      showToast('Ulasan dihapus.');
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final own = _own;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.borderCard))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Expanded(child: SectionTitle('Kata mereka yang singgah')),
-          if (_canReview)
-            PillButton(
-              label: own != null ? 'Ubah ulasan' : 'Tulis ulasan',
-              variant: PillVariant.secondary,
-              height: 36,
-              fontSize: 11,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              onPressed: () => _edit(context),
-            ),
-        ]),
-        if (reviews.isEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 16),
-            padding: const EdgeInsets.all(20),
-            width: double.infinity,
-            decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(22)),
-            child: Column(children: [
-              const AppIcon('star', size: 24, color: AppColors.subtle2),
-              const SizedBox(height: 8),
-              Text('Belum ada ulasan', style: T.s(14, weight: T.w500)),
-              const SizedBox(height: 4),
-              Text('Punya pengalaman dengan kos ini? Ceritamu bisa membantu pencari berikutnya.',
-                  textAlign: TextAlign.center, style: T.s(12, color: AppColors.inkMuted, height: 24)),
-            ]),
-          )
-        else ...[
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(20)),
-            child: Row(children: [
-              Text(Fmt.rating(average ?? 0), style: T.s(32, weight: T.w500, height: 40, spacing: -1)),
-              const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Semantics(
-                  label: 'Rata-rata ${Fmt.rating(average ?? 0)} dari 5 bintang',
-                  excludeSemantics: true,
-                  child: Row(children: [
-                    for (var i = 0; i < 5; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 2),
-                        child: AppIcon('star',
-                            size: 12,
-                            filled: i < (average ?? 0).round(),
-                            color: i < (average ?? 0).round() ? AppColors.ink : AppColors.starOff),
-                      ),
-                  ]),
-                ),
-                const SizedBox(height: 4),
-                Text('Dari ${reviews.length} ulasan', style: T.s(11, color: AppColors.inkMuted)),
-              ]),
-            ]),
-          ),
-          for (var i = 0; i < reviews.length; i++) ...[
-            if (i > 0) const Divider(color: AppColors.soft2),
-            _ReviewTile(
-              review: reviews[i],
-              mine: reviews[i].userId == user?.id,
-              onEdit: () => _edit(context),
-              onDelete: () => _delete(context),
-            ),
-          ],
-        ],
-        if (!_canReview) ...[
-          const SizedBox(height: 12),
-          if (user == null)
-            Row(children: [
-              Text('Masuk ke akun untuk menulis ulasan.', style: T.s(11, color: AppColors.inkMuted)),
-              TextLink(label: 'Masuk', onTap: () => _edit(context), color: AppColors.inkStrong),
-            ])
-          else
-            Text(
-              user!.id == kos.ownerId ? 'Pemilik tidak dapat mengulas kosnya sendiri.' : 'Ulasan hanya dapat ditulis oleh akun pencari kos.',
-              style: T.s(11, color: AppColors.inkMuted),
-            ),
-        ],
-        const SizedBox(height: 12),
-        Text('Satu akun, satu ulasan per kos. Rating dihitung dari ulasan yang tersimpan.',
-            style: T.s(10, color: AppColors.faint, height: 16)),
-      ]),
-    );
-  }
-}
-
-class _ReviewTile extends StatelessWidget {
-  const _ReviewTile({required this.review, required this.mine, required this.onEdit, required this.onDelete});
-  final Ulasan review;
-  final bool mine;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(color: AppColors.placeholder, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Text(review.userNama.isEmpty ? '?' : review.userNama.substring(0, 1).toUpperCase(),
-                  style: T.s(12, color: AppColors.secondary)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${review.userNama.split(' ').first}${mine ? ' · Ulasanmu' : ''}', style: T.s(13, weight: T.w600, height: 20)),
-                Text(Fmt.date(review.dibuatPada), style: T.s(10, color: AppColors.subtle)),
-              ]),
-            ),
-            Semantics(
-              label: '${review.rating} dari 5 bintang',
-              excludeSemantics: true,
-              child: Row(children: [
-                const AppIcon('star', size: 12, filled: true, color: AppColors.ink),
-                const SizedBox(width: 4),
-                Text('${review.rating}', style: T.s(12)),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 12),
-          Text(review.komentar, style: T.body()),
-          if (mine)
-            Row(children: [
-              TextLink(label: 'Ubah', onTap: onEdit, color: AppColors.ink),
-              const SizedBox(width: 12),
-              TextLink(label: 'Hapus', onTap: onDelete, color: AppColors.inkMuted),
-            ]),
-        ]),
-      );
-}
-
-class _ReviewEditor extends StatefulWidget {
-  const _ReviewEditor({required this.kos, required this.own, required this.userId});
-  final Kos kos;
-  final Ulasan? own;
-  final int userId;
-  @override
-  State<_ReviewEditor> createState() => _ReviewEditorState();
-}
-
-class _ReviewEditorState extends State<_ReviewEditor> {
-  late int _rating = widget.own?.rating ?? 0;
-  late final _comment = TextEditingController(text: widget.own?.komentar ?? '');
-  String? _error;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _comment.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final error = V.rating(_rating == 0 ? null : _rating) ?? V.reviewComment(_comment.text);
-    if (error != null) {
-      setState(() => _error = 'Pilih 1–5 bintang dan tulis komentar minimal 5 karakter.');
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final created = await AppDatabase.instance.ulasan.save(widget.userId, widget.kos.id, _rating, _comment.text);
-      if (!mounted) return;
-      AppScope.read(context).bump();
-      Navigator.of(context).pop();
-      showToast(created ? 'Terima kasih sudah berbagi cerita.' : 'Ulasan diperbarui.');
-    } on DataException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text.rich(TextSpan(children: [
-        const TextSpan(text: 'Ulasan untuk '),
-        TextSpan(text: widget.kos.nama, style: T.s(13, weight: T.w500, color: Colors.black)),
-        const TextSpan(text: '. Satu akun, satu ulasan per kos.'),
-      ]), style: T.s(13, color: AppColors.inkMuted, height: 24)),
-      const SizedBox(height: 16),
-      Text('Rating kamu', style: T.s(12, weight: T.w500, color: Colors.black)),
-      const SizedBox(height: 8),
-      Row(children: [
-        for (var v = 1; v <= 5; v++)
-          Semantics(
-            button: true,
-            selected: v == _rating,
-            label: '$v bintang',
-            excludeSemantics: true,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => setState(() {
-                _rating = v;
-                _error = null;
-              }),
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: AppIcon('star', size: 28, filled: true, color: v <= _rating ? AppColors.inkStrong : const Color(0xFFCECECE)),
-                ),
-              ),
-            ),
-          ),
-      ]),
-      const SizedBox(height: 16),
-      Text('Ceritakan pengalamanmu', style: T.s(12, weight: T.w500, color: Colors.black)),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _comment,
-        minLines: 4,
-        maxLines: 6,
-        maxLength: 600,
-        style: T.s(13, color: AppColors.ink, height: 24),
-        decoration: fieldDecorationArea('Apa yang kamu suka atau perlu diketahui pencari lain?'),
-        onChanged: (_) => setState(() => _error = null),
-      ),
-      if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: T.s(12, color: Colors.black, height: 20))),
-      const SizedBox(height: 16),
-      PillButton(
-        label: widget.own != null ? 'Simpan perubahan' : 'Simpan ulasan',
-        expand: true,
-        loading: _busy,
-        onPressed: _busy ? null : _save,
-      ),
-    ]);
-  }
-}
-
-InputDecoration fieldDecorationArea(String hint) => InputDecoration(
-      hintText: hint,
-      hintStyle: T.s(13, color: AppColors.subtle2),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.all(12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: AppColors.borderAction)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: AppColors.borderAction)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Colors.black, width: 1.5)),
-    );
-
 class _FaqSection extends StatelessWidget {
   const _FaqSection();
   static const _items = [
@@ -1152,10 +757,7 @@ class _FaqSection extends StatelessWidget {
     ('Bagaimana cara survei kos?', 'Hubungi pengelola via WhatsApp untuk menanyakan kamar dan menyepakati waktu survei. Tidak ada booking otomatis di aplikasi.'),
   ];
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.borderCard))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => DetailSection(children: [
           const SectionTitle('Sebelum kamu pindah'),
           const SizedBox(height: 12),
           for (var i = 0; i < _items.length; i++) ...[
@@ -1175,6 +777,5 @@ class _FaqSection extends StatelessWidget {
               ),
             ),
           ],
-        ]),
-      );
+      ]);
 }
